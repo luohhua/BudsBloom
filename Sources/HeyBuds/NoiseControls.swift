@@ -48,14 +48,20 @@ struct NoiseControls: View {
                     .symbolEffect(.pulse,isActive:waiting && !reduceMotion)
                     .foregroundStyle(selected ? Color.white : Color.primary)
                     .frame(width:54,height:54)
-                    .modifier(ListeningSurface(selected:selected,shape:Circle()))
-                    .overlay {
-                        if waiting {
-                            Circle().strokeBorder(Color.accentColor,lineWidth:1.5).padding(-3)
-                        }
+                    .background {
+                        Circle().fill(Color.accentColor)
+                            .scaleEffect(reduceMotion || selected ? 1 : 0.78)
+                            .opacity(selected ? 1 : 0)
                     }
-                    .scaleEffect(!reduceMotion && selected ? 1.035 : 1)
-                    .animation(reduceMotion ? nil : .smooth(duration:0.2),value:selected)
+                    .modifier(ListeningSurface(selected:false,shape:Circle()))
+                    .overlay {
+                        Circle().strokeBorder(Color.accentColor,lineWidth:1.5).padding(-3)
+                            .opacity(waiting ? 1 : 0)
+                            .scaleEffect(reduceMotion || waiting ? 1 : 0.92)
+                    }
+                    .scaleEffect(reduceMotion ? 1 : (waiting ? 0.96 : (selected ? 1.035 : 1)))
+                    .animation(reduceMotion ? nil : .smooth(duration:0.23),value:selected)
+                    .animation(reduceMotion ? nil : .smooth(duration:0.16),value:waiting)
                 Text(label).font(.system(size:11,weight:selected ? .medium : .regular))
                     .foregroundStyle(selected ? .primary : .secondary)
                     .lineLimit(1).minimumScaleFactor(0.8).frame(height:16)
