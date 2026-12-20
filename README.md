@@ -1,3 +1,9 @@
+# BudsBloom · ROSE MK2 分支
+
+请先阅读 [本分支使用、构建与测试说明](BudsBloom.md)。以下保留 HeyBuds 上游文档，其版本要求、下载和更新说明仅针对原版。
+
+---
+
 <p align="center"><img src="docs/HeyBuds.png" alt="HeyBuds" width="112"></p>
 <h1 align="center">HeyBuds</h1>
 <p align="center"><strong>你的耳机，随手可控。</strong></p>

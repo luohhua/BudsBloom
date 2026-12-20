@@ -162,7 +162,7 @@ private func audioFixture(_ id: String = "selected", address: String? = String(r
         let draft = try #require(DeviceFeedback(model: "Example Buds 3+", outcome: .noise(check.report)))
         #expect(draft.title == "[ANC] Example Buds 3+")
         #expect(!draft.text.contains(device.name) && !draft.text.contains(device.classicAddress!))
-        #expect(draft.body.contains("HeyBuds") && draft.body.contains("macOS"))
+        #expect(draft.body.contains("BudsBloom") && draft.body.contains("macOS"))
     }
 }
 

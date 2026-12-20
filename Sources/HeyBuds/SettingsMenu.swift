@@ -21,7 +21,7 @@ struct SettingsMenu<Value:Hashable>:NSViewRepresentable {
         button.controlSize = .small
         button.font = .systemFont(ofSize:13,weight:.regular)
         button.alignment = .center
-        button.altersStateOfSelectedItem=true
+        if #available(macOS 15, *) { button.altersStateOfSelectedItem=true }
         button.setContentHuggingPriority(.defaultLow,for:.horizontal)
         return button
     }

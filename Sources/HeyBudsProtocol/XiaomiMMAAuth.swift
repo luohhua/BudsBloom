@@ -83,7 +83,12 @@ public enum XiaomiMMAAuth {
         var keys=[register];register.append(register.reduce(0,^))
         for round in 1...16 {
             register=register.map { ($0 >> 5) | ($0 &<< 3) }
-            keys.append((0..<16).map { register[(round+$0)%17] &+ bias[(round-1)*16+$0] })
+            let row: [UInt8] = (0..<16).map { (index:Int) -> UInt8 in
+                let first: UInt8 = register[(round+index)%17]
+                let second: UInt8 = bias[(round-1)*16+index]
+                return first &+ second
+            }
+            keys.append(row)
         }
         let plain:[UInt8]=[0x11,0x22,0x33,0x33,0x22,0x11,0x11,0x22,0x33,0x33,0x22,0x11,0x11,0x22,0x33,0x33]
         var bytes=plain

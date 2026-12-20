@@ -18,7 +18,7 @@ import HeyBudsProtocol
             let window = owner.window
             window.isReleasedWhenClosed = false
             window.delegate = owner
-            window.title = L("HeyBuds · 设备适配", "HeyBuds · Device support")
+            window.title = L("BudsBloom · 设备适配", "BudsBloom · Device support")
             window.contentViewController = NSHostingController(rootView: AdaptationView(
                 app: app, wizard: DeviceAdaptation(device: device, app: app),
                 close: { [weak window] in window?.close() }))
@@ -158,7 +158,7 @@ struct AdaptationView: View {
         switch wizard.step {
         case .firstRead, .secondRead:
             heading(wizard.step == .firstRead ? L("正在读取电量", "Reading battery levels") : L("正在复查电量", "Checking again"),
-                    L("仅在本机读取 macOS 提供的电量，不向耳机发送控制指令。", "HeyBuds reads the levels macOS reports locally. No control commands are sent."))
+                    L("仅在本机读取 macOS 提供的电量，不向耳机发送控制指令。", "BudsBloom reads the levels macOS reports locally. No control commands are sent."))
             ProgressView().controlSize(.small)
         case .disconnect, .reconnect:
             if wizard.step == .disconnect {
@@ -166,7 +166,7 @@ struct AdaptationView: View {
                         L("核对下方电量后，在蓝牙设置中断开这台设备。不要取消配对。", "Check these levels, then disconnect this device in Bluetooth Settings. Keep it paired."))
             } else {
                 heading(L("请重新连接同一设备", "Reconnect the same device"),
-                        L("已检测到断开。重新连接后，HeyBuds 会自动复查电量。", "Disconnect detected. HeyBuds will check the levels again when you reconnect."))
+                        L("已检测到断开。重新连接后，BudsBloom 会自动复查电量。", "Disconnect detected. BudsBloom will check the levels again when you reconnect."))
             }
             if let first = wizard.first { readings(L("首次读取", "First reading"), first) }
             Text(L("若状态没有更新，请点击「刷新」。", "If the status hasn’t changed, click Refresh.")).foregroundStyle(.secondary)
@@ -204,18 +204,18 @@ struct AdaptationView: View {
         switch wizard.step {
         case .disconnect, .reconnect:
             Button(L("刷新", "Refresh")) { Task { await app.rescan(); wizard.connectionChanged() } }
-            Button(L("打开蓝牙设置", "Bluetooth Settings"), action: app.bluetoothSettings).buttonStyle(.glassProminent)
+            Button(L("打开蓝牙设置", "Bluetooth Settings"), action: app.bluetoothSettings).bloomButton(prominent:true)
         case .review:
             Button(L("重新检测", "Retry")) { wizard.restart() }
-            Button(L("确认并在本机使用", "Confirm and enable")) { wizard.save() }.buttonStyle(.glassProminent)
+            Button(L("确认并在本机使用", "Confirm and enable")) { wizard.save() }.bloomButton(prominent:true)
         case .saved:
-            Button(L("反馈适配结果…", "Share feedback…")) { sharing = true }.buttonStyle(.glassProminent)
+            Button(L("反馈适配结果…", "Share feedback…")) { sharing = true }.bloomButton(prominent:true)
         case .unavailable, .failed:
             Button(L("反馈型号…", "Send feedback…")) { sharing = true }
             if wizard.device.adaptationAddress == nil {
-                Button(L("蓝牙设置", "Bluetooth Settings"), action: app.bluetoothSettings).buttonStyle(.glassProminent)
+                Button(L("蓝牙设置", "Bluetooth Settings"), action: app.bluetoothSettings).bloomButton(prominent:true)
             } else {
-                Button(L("重新检测", "Retry")) { Task { await app.rescan(); wizard.restart() } }.buttonStyle(.glassProminent)
+                Button(L("重新检测", "Retry")) { Task { await app.rescan(); wizard.restart() } }.bloomButton(prominent:true)
             }
         default: EmptyView()
         }

@@ -73,7 +73,11 @@ public struct BoseGATTCodec: Sendable {
         guard count <= 16 else { throw ProtocolError.invalidPayload }
         let payload=Array(bytes)
         return (0..<count).map { index in
-            Data([UInt8((count-1) << 4 | index)] + payload[(index*chunk)..<min((index+1)*chunk,payload.count)])
+            let start = index * chunk
+            let end = min(start + chunk, payload.count)
+            var packet = Data([UInt8((count-1) << 4 | index)])
+            packet.append(contentsOf: payload[start..<end])
+            return packet
         }
     }
     public mutating func feed(_ value: Data) -> Data? {

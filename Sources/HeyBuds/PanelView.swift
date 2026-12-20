@@ -164,7 +164,7 @@ struct PanelView: View {
                 if device.audioConnected, device.visibility != .nonAudio { Divider(); setupButton(device) }
             }.card()
         } else if app.ready {
-            if let device=app.candidate, device.audioConnected, app.unlisted(device) || app.usesSystemAudioControls(device) {
+            if let device=app.candidate, device.audioConnected, app.model?.family == .rose || app.unlisted(device) || app.usesSystemAudioControls(device) {
                 OutputVolumeView(route:device.audioRoute,service:app.volume).card()
             }
             if app.showsBattery {
@@ -173,6 +173,7 @@ struct PanelView: View {
                 systemBattery(device)
             }
             if app.model?.noiseOptions.isEmpty == false { noiseCard }
+            if app.model?.family == .rose, hasGameControls { gameControls.card() }
             if let device = app.candidate, device.audioConnected, app.unlisted(device) {
                 VStack(alignment: .leading, spacing: 10) {
                     if let local = app.localSession {
@@ -187,7 +188,7 @@ struct PanelView: View {
             if app.session?.canQuery(Command.hosts) == true || app.features.contains(where:{$0.key == "dual"}) {
                 navRow(L("多设备连接","Connected devices"),symbol:"laptopcomputer.and.iphone",target:.hosts)
             }
-            if app.localSession == nil || hasSoundControls || hasGameControls || hasEarbudControls ||
+            if app.model?.family != .rose, app.localSession == nil || hasSoundControls || hasGameControls || hasEarbudControls ||
                 availableFeature("longBattery") != nil {
                 navRow(L("高级功能","Advanced features"),symbol:"slider.horizontal.3",target:.advanced)
             }
@@ -196,27 +197,27 @@ struct PanelView: View {
                 if app.candidate == nil, !app.hiddenDevices.isEmpty {
                     Text(L("没有可显示的耳机","No visible headphones")).foregroundStyle(.secondary)
                     HStack {
-                        Button(L("管理设备…","Manage devices…")) { manualDevices=true }.buttonStyle(.glassProminent)
+                        Button(L("管理设备…","Manage devices…")) { manualDevices=true }.bloomButton(prominent:true)
                         Button(L("蓝牙设置…","Bluetooth Settings…"),action:app.bluetoothSettings)
                     }
                 } else if app.candidate == nil {
                     Text(L("请先在蓝牙设置中配对耳机。","Pair your headphones in Bluetooth Settings."))
                         .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                     Button(L("打开蓝牙设置…","Open Bluetooth Settings…"),action:app.bluetoothSettings)
-                        .buttonStyle(.glassProminent)
+                        .bloomButton(prominent:true)
                 } else {
                     Text(app.status).font(.system(size:14,weight:.semibold))
                     HStack {
                         Button(L("蓝牙设置…","Bluetooth Settings…"),action:app.bluetoothSettings)
                         Spacer()
                         if app.connecting {
-                            Button(L("取消","Cancel")) { app.disconnect(audio:false) }.buttonStyle(.glass)
+                            Button(L("取消","Cancel")) { app.disconnect(audio:false) }.bloomButton()
                         } else if app.controlReconnectRequired, app.bluetoothConnected, app.candidate?.classicAddress != nil {
                             Button(L("重新连接耳机","Reconnect earbuds"),action:app.reconnectBluetooth)
-                                .buttonStyle(.glassProminent)
+                                .bloomButton(prominent:true)
                         } else {
                             Button(app.bluetoothConnected ? L("连接控制通道","Enable controls") : L("连接","Connect"),
-                                   action:app.connect).buttonStyle(.glassProminent)
+                                   action:app.connect).bloomButton(prominent:true)
                         }
                     }
                 }
@@ -372,7 +373,7 @@ struct PanelView: View {
     }
     private var pageTitle:String {
         switch page {
-        case .home:return "HeyBuds"
+        case .home:return "BudsBloom"
         case .hosts:return L("多设备连接","Connected devices")
         case .device:return L("设备信息","Device info")
         case .advanced:return L("高级功能","Advanced features")
@@ -433,7 +434,7 @@ struct PanelView: View {
                    app.state.customEQ.count < model.customEQMax {
                     Button {
                         let frequencies=model.customEQFrequencies
-                        let entry=CustomEQEntry(name:"HeyBuds",minimum:model.customEQMinimum,maximum:model.customEQMaximum,
+                        let entry=CustomEQEntry(name:"BudsBloom",minimum:model.customEQMinimum,maximum:model.customEQMaximum,
                                                 frequencies:frequencies,gains:Array(repeating:0,count:frequencies.count))
                         editEQ=EQEditingContext(app:app,entry:entry)
                     } label: {
@@ -625,7 +626,7 @@ struct PanelView: View {
                 Divider()
                 settingToggle(L("断线自动重连","Reconnect automatically"),isOn:$app.autoReconnect)
                 Divider()
-                settingToggle(L("后台运行","Background mode"),helpText:L("没有蓝牙音频设备连接时隐藏图标，重新打开 HeyBuds 可进入设置。","Hide the icon when no Bluetooth audio device is connected. Reopen HeyBuds to access settings."),isOn:$app.backgroundMode)
+                settingToggle(L("后台运行","Background mode"),helpText:L("没有蓝牙音频设备连接时隐藏图标，重新打开 BudsBloom 可进入设置。","Hide the icon when no Bluetooth audio device is connected. Reopen BudsBloom to access settings."),isOn:$app.backgroundMode)
                 Divider()
                 settingToggle(L("登录时启动","Launch at login"),isOn:Binding(get:{app.launchAtLogin},set:app.setLogin))
             }.onAppear { app.refreshLoginStatus() }
@@ -704,7 +705,7 @@ struct PanelView: View {
                 Image(systemName:"gearshape").font(.system(size:13))
                     .frame(width:24,height:28).contentShape(Rectangle())
             }
-                .help(L("HeyBuds 设置","HeyBuds Settings")).accessibilityLabel(L("HeyBuds 设置","HeyBuds Settings"))
+                .help(L("BudsBloom 设置","BudsBloom Settings")).accessibilityLabel(L("BudsBloom 设置","BudsBloom Settings"))
             if app.ready {
                 RefreshButton(app:app)
             }
@@ -767,7 +768,7 @@ struct PanelNavigationHeader:View {
         HStack(spacing:10) {
             Button(action:onBack) {
                 Image(systemName:"chevron.left").font(.system(size:12,weight:.semibold)).frame(width:24,height:24)
-            }.buttonStyle(.glass).buttonBorderShape(.circle)
+            }.bloomButton().buttonBorderShape(.circle)
                 .help(L("返回","Back")).accessibilityLabel(L("返回","Back"))
             Text(title).font(.system(size:16,weight:.semibold))
             Spacer(minLength:0)
@@ -827,9 +828,7 @@ struct UpdatesSection:View {
         VStack(alignment:.leading,spacing:6) {
             Text(L("关于","About")).font(.system(size:11,weight:.semibold)).foregroundStyle(.secondary).padding(.horizontal,12)
             VStack(spacing:8) {
-                SettingsActionRow(title:L("检查更新…","Check for updates…"),symbol:"arrow.down.circle",detail:AppIdentity.version) {
-                    app.updater.checkForUpdates()
-                }.disabled(!app.updater.canCheckForUpdates).card(verticalPadding:6)
+                HStack { Text("BudsBloom"); Spacer(); Text(AppIdentity.version).foregroundStyle(.secondary) }.card(verticalPadding:6)
                 Button { showingDonation=true } label: {
                     HStack(spacing:8) {
                         Image(systemName:"cup.and.saucer").frame(width:18)
@@ -946,10 +945,11 @@ func noiseLabel(_ mode:NoiseMode) -> String {
     switch mode {
     case .off:return L("关闭","Off"); case .transparency:return L("通透","Transparency"); case .anc:return L("降噪","ANC")
     case .smart:return L("智能","Smart"); case .deep:return L("深度","High"); case .medium:return L("中度","Medium")
+    case .windNoise:return L("抗风噪","Wind")
     case .light:return L("轻度","Low"); case .adaptive:return L("自适应","Adaptive")
     }
 }
-func noiseSymbol(_ mode:NoiseMode) -> String { [.off:"circle.dashed",.anc:"waveform",.transparency:"ear",.adaptive:"sparkles"][mode] ?? "waveform" }
+func noiseSymbol(_ mode:NoiseMode) -> String { [.off:"circle.dashed",.anc:"waveform",.transparency:"ear",.windNoise:"wind",.adaptive:"sparkles"][mode] ?? "waveform" }
 func spatialLabel(_ mode:UInt8) -> String { mode == 0 ? L("关闭","Off") : mode == 1 ? L("固定空间音频","Fixed spatial audio") : L("头部追踪","Head tracking") }
 func featureLabel(_ key:String) -> String {
     switch key {
@@ -998,7 +998,7 @@ private struct RefreshButton: View {
         let label = active ? L("正在刷新…","Refreshing…") : L("刷新状态","Refresh state")
         Button(action:app.performRefresh) {
             Image(systemName:"arrow.clockwise").font(.system(size:12,weight:.medium))
-                .symbolEffect(.rotate,isActive:active && !reduceMotion)
+                .symbolEffect(.pulse,isActive:active && !reduceMotion)
                 .foregroundStyle(active ? Color.accentColor : Color.secondary)
                 .frame(width:24,height:28).contentShape(Rectangle())
         }.disabled(app.operationBusy).help(label).accessibilityLabel(label)

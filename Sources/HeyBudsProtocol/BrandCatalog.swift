@@ -2,7 +2,7 @@
 import Foundation
 
 public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
-    case oppo, vivo, huawei, xiaomi, edifier, sony, samsung, google, bose, nothing, soundcore, sennheiser, jbl
+    case oppo, vivo, huawei, xiaomi, edifier, sony, samsung, google, bose, nothing, soundcore, sennheiser, jbl, rose
     public var allowsModelOverride:Bool { [.oppo,.vivo,.huawei,.xiaomi,.edifier].contains(self) }
     public func transportKinds(for name:String) -> [String] {
         if self == .xiaomi,let profile=XiaomiProfile.named(name) { return profile.transportKinds }
@@ -19,6 +19,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
         return Dictionary(entries, uniquingKeysWith: { first, _ in first })
     }
     public static func detect(_ name:String) -> EarbudFamily? {
+        if RoseMK2.matches(name) { return .rose }
         if XiaomiProfile.named(name) != nil { return .xiaomi }
         let n=normalize(name)
         if ["oppo","enco","oneplus","realme"].contains(where:n.contains) { return .oppo }
@@ -40,7 +41,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
     public var classicServiceUUIDs:[String] {
         if self == .sony { return [SonyProtocol.serviceV2,SonyProtocol.serviceV1] }
         if self == .samsung { return [SamsungProfile.service,SamsungProfile.legacyService] }
-        if self == .soundcore || self == .jbl { return [] } // SPP is not brand identity; JBL uses BLE or a model-bound RACE route.
+        if self == .rose || self == .soundcore || self == .jbl { return [] } // SPP is not brand identity; JBL uses BLE or a model-bound RACE route.
         return serviceUUID.map { [$0] } ?? []
     }
     public func serviceUUID(for name:String) -> String? {
@@ -71,6 +72,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
         case .nothing:return NothingProfile.service
         case .soundcore:return SoundcoreProfile.service
         case .sennheiser:return SennheiserProfile.service
+        case .rose:return RoseMK2.service
         case .jbl:return nil
         }
     }

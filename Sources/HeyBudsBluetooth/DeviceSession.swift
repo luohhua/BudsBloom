@@ -77,6 +77,7 @@ public enum WriteOutcome: String, Sendable { case confirmed, sent }
         case .nothing:additionalSession=NothingSession(transport:transport,name:name,catalog:catalog)
         case .soundcore:additionalSession=SoundcoreSession(transport:transport,name:name,catalog:catalog)
         case .sennheiser:additionalSession=SennheiserSession(transport:transport,name:name,catalog:catalog)
+        case .rose:additionalSession=RoseSession(transport:transport,name:name,catalog:catalog)
         case .jbl:additionalSession=JBLSession(transport:transport,name:name,catalog:catalog)
         case .xiaomi:
             if let profile=XiaomiProfile.named(name) {

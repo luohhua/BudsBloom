@@ -45,13 +45,13 @@ import HeyBudsBluetooth
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
         NSApp.setActivationPolicy(.accessory)
-        let otherControllers=[Bundle.main.bundleIdentifier ?? AppIdentity.bundleID,AppIdentity.legacyBundleID]
+        let otherControllers=[Bundle.main.bundleIdentifier ?? AppIdentity.bundleID,AppIdentity.legacyBundleID,"local.heybuds.app"]
             .flatMap { NSRunningApplication.runningApplications(withBundleIdentifier:$0) }
             .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
         guard otherControllers.isEmpty else {
-            if otherControllers.contains(where:{$0.bundleIdentifier == AppIdentity.legacyBundleID}) {
+            if otherControllers.contains(where:{$0.bundleIdentifier != AppIdentity.bundleID}) {
                 let alert=NSAlert();alert.messageText=AppIdentity.name
-                alert.informativeText="请先退出旧版 EncoBar，再打开 HeyBuds。 / Quit the legacy EncoBar before opening HeyBuds."
+                alert.informativeText="请先退出HeyBuds 或 EncoBar，再打开 BudsBloom。 / Quit HeyBuds or EncoBar before opening BudsBloom."
                 alert.runModal()
             }
             NSApp.terminate(nil);return
@@ -94,7 +94,6 @@ import HeyBudsBluetooth
             self.dismissPanel()
             AdaptationWindow.show(device: device, app: self.model)
         }
-        model.updater.onWillPresentUI = { [weak self] in self?.dismissPanel() }
         connectionToast.onDismiss = { [weak self] in self?.explicitAccess=false; self?.updateStatus() }
         UNUserNotificationCenter.current().delegate=self
         let center=NSWorkspace.shared.notificationCenter
@@ -111,14 +110,14 @@ import HeyBudsBluetooth
         if CommandLine.arguments.contains("--window-preview") {
             NSApp.setActivationPolicy(.regular)
             let window=NSWindow(contentRect:NSRect(x:0,y:0,width:360,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)
-            window.title="HeyBuds · Preview"; window.isReleasedWhenClosed=false
+            window.title="BudsBloom · Preview"; window.isReleasedWhenClosed=false
             if CommandLine.arguments.contains("--tip-preview") {
                 window.setContentSize(ConnectionTipView.size)
                 window.contentViewController=NSHostingController(rootView:ConnectionTipPreviewView(app:model))
             } else {
                 window.contentViewController=NSHostingController(rootView:PanelView(app:model,onHeightChange: { [weak window] height in
                     window?.setContentSize(NSSize(width:360,height:height))
-                }))
+                }).background(Color(nsColor:.windowBackgroundColor)))
             }
             previewWindow=window; window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true)
         }
@@ -128,7 +127,7 @@ import HeyBudsBluetooth
                 for _ in 0..<40 {
                     try? await Task.sleep(for:.seconds(1))
                     guard let self else { return }
-                    if self.model.ready, self.model.state.observedQueries.count >= 7 { break }
+                    if self.model.ready, self.model.state.observedQueries.count >= 7 || self.model.model?.family == .rose { break }
                 }
                 guard let self else { return }
                 try? await Task.sleep(for:.milliseconds(500))
@@ -161,6 +160,7 @@ import HeyBudsBluetooth
                 if let index=CommandLine.arguments.firstIndex(of:"--tip-snapshot"), index+1 < CommandLine.arguments.count {
                     self.connectionToast.snapshot(to:URL(fileURLWithPath:CommandLine.arguments[index+1]))
                 }
+                if CommandLine.arguments.contains("--quit-after-check") { NSApp.terminate(nil) }
             }
         }
         #endif
@@ -200,8 +200,8 @@ import HeyBudsBluetooth
         guard let button=statusItem.button else { return }
         let battery = model.menuBattery && model.ready ? model.batteryDisplay.menuText : ""
         configureStatusButton(button,connected:hasConnection,battery:battery)
-        button.toolTip="HeyBuds · \(model.status)"
-        button.setAccessibilityLabel("HeyBuds · \(model.status)")
+        button.toolTip="BudsBloom · \(model.status)"
+        button.setAccessibilityLabel("BudsBloom · \(model.status)")
         // Explicit local QA mode: expose the real AppKit visibility, without any
         // device identifiers, so hidden/reopen behavior can be verified safely.
         #if DEBUG

@@ -38,7 +38,7 @@ import HeyBudsProtocol
         _ = await Task.detached { IOBluetoothDevice(addressString:address)?.closeConnection() }.value
     }
     var hasCompetitor:() -> Bool = {
-        ["local.buds.menubar","com.aniketbudhwani.budsbar"].contains {
+        ["local.heybuds.app","local.buds.menubar","com.aniketbudhwani.budsbar"].contains {
             !NSRunningApplication.runningApplications(withBundleIdentifier:$0).isEmpty
         }
     }

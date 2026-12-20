@@ -199,10 +199,10 @@ struct LocalSetupView: View {
                             Button(link.profile.verified.isEmpty ? L("仅保存状态", "Save status only") : L("保存到本机", "Save locally")) {
                                 if let existing, existing.service != link.service { replace = true }
                                 else { save(link) }
-                            }.buttonStyle(.glassProminent).disabled(busy || needsRestore || existing == link.profile)
+                            }.bloomButton(prominent:true).disabled(busy || needsRestore || existing == link.profile)
                         } else if current != nil {
                             Button(scanned ? L("重新检测", "Try again") : L("开始适配", "Start setup")) { scanning = true }
-                                .buttonStyle(.glassProminent).disabled(busy)
+                                .bloomButton(prominent:true).disabled(busy)
                         }
                     }.controlSize(.large)
                 }
@@ -286,7 +286,7 @@ struct LocalSetupView: View {
                         Label(L("读取耳机状态", "Read device status"), systemImage: "antenna.radiowaves.left.and.right").font(.headline)
                         Text(L("检查这副耳机实际提供的电量、佩戴、降噪和其他功能。检测时不会更改设置。", "Check reported battery, wear state, listening modes and other settings without changing them."))
                         Label(L("逐项启用开关", "Enable controls individually"), systemImage: "switch.2").font(.headline)
-                        Text(L("选择想用的功能。按提示切换后，再由 HeyBuds 来回切换一次。两次都收到耳机确认后即可保存。", "Pick a feature. After you switch it, test both directions in HeyBuds. Save once the headphones confirm both changes."))
+                        Text(L("选择想用的功能。按提示切换后，再由 BudsBloom 来回切换一次。两次都收到耳机确认后即可保存。", "Pick a feature. After you switch it, test both directions in BudsBloom. Save once the headphones confirm both changes."))
                     }
                 } else {
                     Text(device.controlKey == nil ?

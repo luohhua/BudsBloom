@@ -3,11 +3,11 @@ import Foundation
 /// The legacy identity is retained only to migrate local settings and prevent
 /// two generations of the app from owning the same earbud control session.
 enum AppIdentity {
-    static let name="HeyBuds"
-    static let version="1.4-dev"
+    static let name="BudsBloom"
+    static let version="0.1.0"
     static let projectURL=URL(string:"https://github.com/abaichuan1017/HeyBuds")!
     static let releasesURL=projectURL.appendingPathComponent("releases/latest")
-    static let bundleID="local.heybuds.app"
+    static let bundleID="local.budsbloom.app"
     static let legacyBundleID="local.encobar.app"
     static let migrationKey="heybudsPreferencesMigratedV1"
 

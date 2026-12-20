@@ -105,7 +105,7 @@ struct EQEditor:View {
                 Spacer()
                 if app.operationBusy { ProgressView().controlSize(.small) }
                 Button(L("保存到耳机","Save to earbuds"),action:save)
-                    .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction).disabled(!canSave)
+                    .bloomButton(prominent:true).keyboardShortcut(.defaultAction).disabled(!canSave)
             }
         }
         .interactiveDismissDisabled(app.operationBusy)

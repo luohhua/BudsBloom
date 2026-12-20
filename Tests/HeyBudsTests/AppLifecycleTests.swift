@@ -476,7 +476,7 @@ func panelShowsBluetoothLinkColorWithoutAControlSession(dark:Bool) async throws 
     let top = try #require(NSScreen.screens.map { $0.frame.maxY }.max())
     let stale = NSRect(x:screen.frame.minX,y:top+1000,width:22,height:22)
     toast.show(app:fixture.app,device:nil,preview:true,anchor:stale,onOpen:{})
-    let panel = try #require(NSApplication.shared.windows.first(where:{ $0.title == "HeyBuds · Connection" && $0.isVisible }))
+    let panel = try #require(NSApplication.shared.windows.first(where:{ $0.title == "BudsBloom · Connection" && $0.isVisible }))
     try await eventually {
         screen.visibleFrame.contains(panel.frame) && abs(panel.frame.maxX - (screen.visibleFrame.maxX-12)) < 2
     }

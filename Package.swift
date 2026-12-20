@@ -1,4 +1,4 @@
-// swift-tools-version: 6.4
+// swift-tools-version: 6.1
 import PackageDescription
 import Foundation
 
@@ -19,15 +19,14 @@ let testLinker:[LinkerSetting] = testingFrameworks.map { [.unsafeFlags(["-F",$0,
 
 let package = Package(
     name: "HeyBuds",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS("14.0")],
     products: [.executable(name: "HeyBuds", targets: ["HeyBuds"]),
                .executable(name: "heybuds-probe", targets: ["HeyBudsProbe"])],
-    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")],
     targets: [
         .target(name: "HeyBudsProtocol", resources: [.process("Resources")]),
         .target(name: "HeyBudsBluetooth", dependencies: ["HeyBudsProtocol"],
                 linkerSettings: [.linkedFramework("IOBluetooth"), .linkedFramework("CoreBluetooth")]),
-        .executableTarget(name: "HeyBuds", dependencies: ["HeyBudsProtocol", "HeyBudsBluetooth", .product(name: "Sparkle", package: "Sparkle")],
+        .executableTarget(name: "HeyBuds", dependencies: ["HeyBudsProtocol", "HeyBudsBluetooth"],
                           resources: [.process("Resources")],
                           linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
         .executableTarget(name: "HeyBudsProbe", dependencies: ["HeyBudsProtocol", "HeyBudsBluetooth"]),

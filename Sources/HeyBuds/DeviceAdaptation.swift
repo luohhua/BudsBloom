@@ -26,7 +26,7 @@ extension DeviceCandidate {
 
     // No Bluetooth name, raw address, battery value or report is saved in this preference.
     private func key(for address: String) -> String {
-        Data(SHA256.hash(data: Data(("HeyBuds/battery/" + address).utf8))).base64EncodedString()
+        Data(SHA256.hash(data: Data(("BudsBloom/battery/" + address).utf8))).base64EncodedString()
     }
 
     func profile(for device: DeviceCandidate) -> SystemBatteryProfile? {

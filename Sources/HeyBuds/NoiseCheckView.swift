@@ -49,7 +49,7 @@ struct NoiseCheckView: View {
                         Text(instruction.0).font(.system(size: 19, weight: .semibold)).accessibilityAddTraits(.isHeader)
                         Text(instruction.1).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         HStack {
-                            Text(L("HeyBuds 当前读数", "Current reading"))
+                            Text(L("BudsBloom 当前读数", "Current reading"))
                             Spacer()
                             if let reading = check.reading {
                                 Label(noiseLabel(reading.group), systemImage: noiseSymbol(reading.group))
@@ -60,7 +60,7 @@ struct NoiseCheckView: View {
                         }.padding(12).background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
                         if check.current && (check.report.stage == .manualOff || check.report.stage == .manualOn) {
                             Text(device.systemAudioOnly
-                                 ? L("仅连接了系统音频。可以记录实际模式并反馈，HeyBuds 不会尝试发送指令。",
+                                 ? L("仅连接了系统音频。可以记录实际模式并反馈，BudsBloom 不会尝试发送指令。",
                                      "Only system audio is connected. You can report the modes you hear. No commands will be sent.")
                                  : L("等读数更新后再确认。没有对应模式可直接反馈。", "Wait for the reading to update. If a mode is missing, send feedback instead."))
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -114,7 +114,7 @@ struct NoiseCheckView: View {
                 return (L("模式或控制条件已变化", "Mode or controls changed"),
                         L("请重新核对两种模式。", "Check both modes again."))
             }
-            return (check.report.stage == .testOff ? L("用 HeyBuds 关闭降噪", "Turn ANC off in HeyBuds") : L("用 HeyBuds 开启降噪", "Turn ANC on in HeyBuds"),
+            return (check.report.stage == .testOff ? L("用 BudsBloom 关闭降噪", "Turn ANC off in BudsBloom") : L("用 BudsBloom 开启降噪", "Turn ANC on in BudsBloom"),
                     L("点击后会实际切换耳机模式，请留意周围环境。每次切换都要等耳机回报确认。",
                       "The button changes the actual listening mode. Stay aware of your surroundings and wait for the headset to confirm."))
         case .failedOff, .failedOn:
@@ -130,11 +130,11 @@ struct NoiseCheckView: View {
         if check.current && (check.report.stage == .manualOff || check.report.stage == .manualOn) {
             Button(check.report.stage == .manualOff ? L("已切到关闭", "Off selected") : L("已切到降噪", "ANC selected")) {
                 check.recordManualMode()
-            }.buttonStyle(.glassProminent).disabled(app.operationBusy)
+            }.bloomButton(prominent:true).disabled(app.operationBusy)
         } else if check.testTarget != nil || (app.operationBusy && [.testOff, .testOn].contains(check.report.stage)) {
             Button(check.report.stage == .testOff ? L("测试关闭", "Test off") : L("测试开启", "Test on")) {
                 check.test()
-            }.buttonStyle(.glassProminent).disabled(app.operationBusy)
+            }.bloomButton(prominent:true).disabled(app.operationBusy)
         } else if check.report.stage != .verified {
             Button(L("重新检测", "Retry")) {
                 check = NoiseCheck(device: device, app: app)

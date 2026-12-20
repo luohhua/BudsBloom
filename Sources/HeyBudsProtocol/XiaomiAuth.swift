@@ -14,7 +14,12 @@ public enum XiaomiAuth {
         for r in 0..<16 {
             let parity=cur.reduce(UInt8(0),^)
             let buf=cur.map(rol)+[rol(parity)]
-            keys.append((0..<16).map { SBOX[15+16*r-$0] &+ buf[(r+1+$0)%17] })
+            let row: [UInt8] = (0..<16).map { (index:Int) -> UInt8 in
+                let first: UInt8 = SBOX[15+16*r-index]
+                let second: UInt8 = buf[(r+1+index)%17]
+                return first &+ second
+            }
+            keys.append(row)
             cur=cur.map(rol)
         }
         let backup=Array(DefaultLinkKey.prefix(6))+Array(DefaultLinkKey.prefix(6))+Array(DefaultLinkKey.prefix(4))

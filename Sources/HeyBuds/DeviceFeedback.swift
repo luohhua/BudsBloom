@@ -36,7 +36,7 @@ struct DeviceFeedback {
         case .controls: title = "[Controls] " + name
         default: title = "[Device] " + name
         }
-        var lines = ["HeyBuds \(AppIdentity.version) · macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"]
+        var lines = ["BudsBloom \(AppIdentity.version) · macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"]
         switch outcome {
         case .noise(let report):
             lines += report.lines
@@ -125,7 +125,7 @@ struct DeviceFeedbackView: View {
                 Button(L("在 GitHub 打开", "Open in GitHub")) {
                     guard let draft else { return }
                     openFailed = !NSWorkspace.shared.open(draft.url)
-                }.disabled(draft == nil).buttonStyle(.glassProminent)
+                }.disabled(draft == nil).bloomButton(prominent:true)
             }.controlSize(.large)
         }
         .padding(22)

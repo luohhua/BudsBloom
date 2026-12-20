@@ -37,7 +37,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
         if case .noise(let target) = operation { return target }
         return nil
     }
-    let updater=NativeUpdater()
+
     var revision=0
     var onStatusChange:(() -> Void)?
     var onDeviceConnected:((DeviceCandidate) -> Void)?
@@ -137,7 +137,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
     }
     // The header and connection card use the macOS Bluetooth name, which may be
     // a personal nickname. The protocol model name belongs in Device info.
-    var title:String { candidate?.name ?? "HeyBuds" }
+    var title:String { candidate?.name ?? "BudsBloom" }
     var volume:SystemAudio.VolumeService { services.volume }
     var bluetoothConnected:Bool { !sleeping && (candidate?.audioConnected == true || ready) }
     var transportLabel:String { session?.transport.label ?? "" }
@@ -390,7 +390,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
             guard !candidate.systemAudioOnly else { return }
             guard family != nil else { error=L("无法识别耳机控制协议。","The earbud control protocol could not be identified.");return }
         }
-        if services.hasCompetitor() { error=L("请先退出另一个耳机控制器，再连接 HeyBuds。","Quit the other earbud controller before connecting HeyBuds."); return }
+        if services.hasCompetitor() { error=L("请先退出另一个耳机控制器，再连接 BudsBloom。","Quit the other earbud controller before connecting BudsBloom."); return }
         cancelRetry();connectTask?.cancel();invalidateOperation();sessionID=UUID();session?.close();session=nil
         activeLocal = local.flatMap { route in candidate.controlKey.map { (candidate.id, $0, route, candidate.blePeer) } }
         learningID = learning == nil ? nil : candidate.id
@@ -463,7 +463,9 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
                 } catch {
                     guard !Task.isCancelled, self.connectionToken == token else { return }
                     self.session?.close(); self.session=nil
-                    errors.append(AppModel.connectionFailureMessage(kind:kind,error:error))
+                    if family == .rose, case ProtocolError.timeout(_) = error {
+                        errors.append(L("MK2 未返回状态。请暂时断开手机等其他设备上的耳机连接后重试。","MK2 did not respond. Disconnect it from other devices and retry."))
+                    } else { errors.append(AppModel.connectionFailureMessage(kind:kind,error:error)) }
                     if case let TransportFailure.rfcommStalled(status) = error {
                         stalled = true
                         self.recordDiagnostic("RFCOMM stalled (" + (status.map(String.init) ?? "no status") + ")")
@@ -724,7 +726,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
             guard let reading = item.reading,
                   let identifier = lowAlerts.notificationID(device:device,slot:item.id,reading:reading,threshold:lowThreshold) else { continue }
             let content=UNMutableNotificationContent()
-            content.title="HeyBuds"
+            content.title="BudsBloom"
             content.body="\(item.id.name) · \(reading.percent)%"; content.sound = .default
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:identifier,content:content,trigger:nil))
         }
@@ -743,9 +745,9 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
         if history.count > 80 { history.removeFirst() }
     }
     func exportDiagnostics() {
-        let panel=NSSavePanel(); panel.nameFieldStringValue="HeyBuds-diagnostics.json"
+        let panel=NSSavePanel(); panel.nameFieldStringValue="BudsBloom-diagnostics.json"
         guard panel.runModal() == .OK, let url=panel.url else { return }
-        let report:[String:Any]=["app":"HeyBuds", "version":AppIdentity.version, "os":ProcessInfo.processInfo.operatingSystemVersionString,
+        let report:[String:Any]=["app":"BudsBloom", "version":AppIdentity.version, "os":ProcessInfo.processInfo.operatingSystemVersionString,
             "phase":phase,"transport":transportLabel,"catalogModels":catalog.models.count,
             "productID":state.productID ?? "unknown","modelID":model?.id ?? "unknown",
             "firmware":state.firmware ?? "unknown","queries":state.observedQueries.sorted().map{String(format:"%04X",$0)},
@@ -754,7 +756,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
         catch { self.error=error.localizedDescription }
     }
     func diagnosticSnapshot() -> [String:Any] {
-        var value:[String:Any]=["app":"HeyBuds","version":AppIdentity.version,"phase":phase,"transport":transportLabel,
+        var value:[String:Any]=["app":"BudsBloom","version":AppIdentity.version,"phase":phase,"transport":transportLabel,
             "timestamp":ISO8601DateFormatter().string(from:Date()),"productID":state.productID ?? "unknown",
             "firmware":state.firmware ?? "unknown","noise":state.noise?.rawValue ?? "unknown",
             "eq":state.eq.map(Int.init) ?? -1,"spatial":state.spatial.map(Int.init) ?? -1,
@@ -763,7 +765,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
             "backgroundMode":backgroundMode,"connectionTips":connectionTips,"knownConnectionCount":knownConnectedDevices.count,
             "battery":Dictionary(uniqueKeysWithValues:state.batteries.map { (String($0.key.rawValue),["percent":$0.value.percent,"charging":$0.value.charging ? 1 : 0]) }),
             "note":"Read-only observation; no listening, phone synchronization or sleep/wake certification."]
-        if error != nil { value["error"]="See the error message in HeyBuds." }
+        if error != nil { value["error"]="See the error message in BudsBloom." }
         return value
     }
 }

@@ -119,7 +119,10 @@ public enum SoundcoreProfile:String,CaseIterable,Sendable {
         let eq=Array(repeating:curve,count:channels).flatMap { $0 }
         var b=identifier+genre
         if self == .q45 {
-            b += curve+curve+[0,1]+Array(base.prefix(26))+Array(base[26..<36])+Array(base[26..<36])
+            b += curve + curve + [0,1]
+            b += base.prefix(26)
+            b += base[26..<36]
+            b += base[26..<36]
             b += Self.drc(curve)+Self.drc(curve)+[0]
         } else {
             b += eq+[0,0]+base

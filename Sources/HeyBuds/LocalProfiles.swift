@@ -11,7 +11,7 @@ extension DeviceCandidate {
     var controlKey: String? {
         guard visibility != .nonAudio, let address = classicAddress.flatMap(SystemBatterySnapshot.normalizedAddress),
               address != String(repeating: "0", count: 12), address != String(repeating: "f", count: 12) else { return nil }
-        return Data(SHA256.hash(data: Data(("HeyBuds/controls/v1/" + address).utf8))).base64EncodedString()
+        return Data(SHA256.hash(data: Data(("BudsBloom/controls/v1/" + address).utf8))).base64EncodedString()
     }
 
     mutating func addEndpoints(peer: String, services: [LocalService]) {

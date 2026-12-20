@@ -55,7 +55,7 @@ struct ConnectionTipView:View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var name:String {
-        guard let device else { return "HeyBuds" }
+        guard let device else { return "BudsBloom" }
         return app.candidates.first(where:{$0.id == device.id})?.name ?? device.name
     }
     private var deviceModel:DeviceModel? {
@@ -97,7 +97,7 @@ struct ConnectionTipView:View {
             if reduceTransparency {
                 content.background(Color(nsColor:.windowBackgroundColor), in:shape)
             } else {
-                content.glassEffect(.regular, in:shape)
+                content.background(.regularMaterial,in:shape)
             }
         }
             .padding(2)
@@ -177,7 +177,7 @@ private final class ConnectionNotificationPanel:NSPanel {
         self.deviceID=device?.id; self.preview=preview; self.disconnected=disconnected
         let size=ConnectionTipView.size(for:device,disconnected:disconnected)
         let panel=ConnectionNotificationPanel(contentRect:NSRect(origin:.zero,size:size),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
-        panel.title="HeyBuds · Connection"; panel.isReleasedWhenClosed=false
+        panel.title="BudsBloom · Connection"; panel.isReleasedWhenClosed=false
         panel.animationBehavior = .none
         panel.level = .statusBar; panel.isOpaque=false; panel.backgroundColor = .clear; panel.hasShadow=true
         panel.appearance=app.appearance == "dark" ? NSAppearance(named:.darkAqua) : app.appearance == "light" ? NSAppearance(named:.aqua) : nil

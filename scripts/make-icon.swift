@@ -84,3 +84,17 @@ for base in [16, 32, 128, 256, 512] {
         }
     }
 }
+
+// Package the generated PNG representations without a GUI icon service.
+func chunk(_ type:String,_ payload:Data) -> Data {
+    var length=UInt32(payload.count+8).bigEndian
+    return Data(type.utf8) + withUnsafeBytes(of:&length) { Data($0) } + payload
+}
+var representations=Data()
+for (size,code,retina) in [(16,"icp4","ic11"),(32,"icp5","ic12"),(128,"ic07","ic13"),(256,"ic08","ic14"),(512,"ic09","ic10")] {
+    for (suffix,identifier) in [("",code),("@2x",retina)] {
+        let path=destination.appendingPathComponent("icon_\(size)x\(size)\(suffix).png")
+        representations.append(chunk(identifier,try Data(contentsOf:path)))
+    }
+}
+try chunk("icns",representations).write(to:destination.deletingPathExtension().appendingPathExtension("icns"))

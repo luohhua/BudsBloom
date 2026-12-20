@@ -49,7 +49,7 @@ public enum JSONValue: Codable, Equatable, Sendable {
 }
 
 public enum NoiseMode: String, CaseIterable, Codable, Sendable {
-    case off, transparency, anc, smart, deep, medium, light, adaptive
+    case off, transparency, anc, smart, deep, medium, light, adaptive, windNoise
     public var group: NoiseMode { [.smart,.deep,.medium,.light].contains(self) ? .anc : self }
     public static func from(type: Int) -> NoiseMode? {
         [1:.off,2:.transparency,3:.light,4:.deep,5:.anc,6:.smart,7:.smart,8:.medium,10:.adaptive][type]
@@ -191,6 +191,7 @@ public struct ModelCatalog: Sendable {
                 imported.append(model)
             }
         }
+        imported.append(RoseMK2.model)
         models=imported
         overrideModelsByFamily = Dictionary(grouping: models.filter(Self.allowsOverride), by: \.family)
             .mapValues { $0.sorted { $0.name < $1.name } }

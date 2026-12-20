@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIconFile</key><string>BudsBloom.icns</string>
+<key>CFBundleName</key><string>BudsBloom</string>
+<key>CFBundleIdentifier</key><string>local.budsbloom.app</string>
+<key>CFBundleExecutable</key><string>BudsBloom</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSBluetoothAlwaysUsageDescription</key><string>BudsBloom 通过蓝牙读取耳机电量和模式，并在你操作时更改设置。</string>
+<key>NSBluetoothPeripheralUsageDescription</key><string>BudsBloom connects to your headphones to read and control their settings.</string>
+</dict></plist>

@@ -8,7 +8,7 @@ struct NoiseChoice: Identifiable {
 
     static func choices(for options: [NoiseOption], selection: NoiseMode?) -> [Self] {
         let groups = Dictionary(grouping:options) { $0.mode.group }
-        return [NoiseMode.off,.anc,.transparency,.adaptive].compactMap { group in
+        return [NoiseMode.off,.anc,.transparency,.adaptive,.windNoise].compactMap { group in
             guard let options = groups[group], let first = options.first else { return nil }
             let target = options.first { $0.mode == selection } ?? options.first { $0.mode == .smart } ?? first
             return Self(id:group,target:target.mode,levels:group == .anc && options.count > 1 ? options : [])
@@ -25,7 +25,7 @@ struct NoiseControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GlassEffectContainer(spacing:8) {
+        BloomGroup {
             HStack(spacing:0) {
                 ForEach(NoiseChoice.choices(for:options,selection:selection)) { choice in
                     control(choice)

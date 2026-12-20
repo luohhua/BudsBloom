@@ -46,7 +46,7 @@ import HeyBudsProtocol
     for model in catalog.models {
         let options=model.noiseOptions
         let choices=NoiseChoice.choices(for:options,selection:nil)
-        #expect(choices.map(\.id) == [NoiseMode.off,.anc,.transparency,.adaptive].filter { g in options.contains { $0.mode.group == g } })
+        #expect(choices.map(\.id) == [NoiseMode.off,.anc,.transparency,.adaptive,.windNoise].filter { g in options.contains { $0.mode.group == g } })
         for choice in choices {
             #expect(options.contains { $0.mode == choice.target })
             #expect(choice.levels.isEmpty || (choice.id == .anc && choice.levels.count > 1))

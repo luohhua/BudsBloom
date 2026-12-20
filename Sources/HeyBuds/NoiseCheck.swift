@@ -22,10 +22,10 @@ struct NoiseReport: Equatable {
         }
         func reading(_ value: NoiseMode?) -> String { value.map(noiseLabel) ?? L("未读到", "Unavailable") }
         if stage != .manualOff {
-            result.append(L("用户切到关闭，HeyBuds 读到", "User selected Off, HeyBuds read") + " · " + reading(offReading))
+            result.append(L("用户切到关闭，BudsBloom 读到", "User selected Off, BudsBloom read") + " · " + reading(offReading))
         }
         if stage != .manualOff && stage != .manualOn {
-            result.append(L("用户切到降噪，HeyBuds 读到", "User selected ANC, HeyBuds read") + " · " + reading(onReading))
+            result.append(L("用户切到降噪，BudsBloom 读到", "User selected ANC, BudsBloom read") + " · " + reading(onReading))
         }
         let summary: String
         switch stage {
