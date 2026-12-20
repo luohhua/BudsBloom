@@ -1,8 +1,19 @@
-# BudsBloom
+<p align="center"><img src="docs/images/BudsBloom.png" width="112" alt="BudsBloom"></p>
+<h1 align="center">BudsBloom</h1>
+<p align="center"><strong>Let your sound bloom.</strong></p>
+<p align="center">Check battery levels and switch listening modes from your Mac menu bar or desktop.</p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="docs/SUPPORTED_DEVICES.md">Supported models</a> · <a href="https://github.com/luohhua/BudsBloom/releases">Release notes</a></p>
 
-[简体中文](README.md) · [Build from source](#build-from-source) · [Development notes in Chinese](BudsBloom.md)
+## Download
 
-BudsBloom is a macOS menu bar app for Bluetooth headphones. Connect your **ROSE BudsFeel MK2** to see the battery level of each earbud, check noise control and game mode, and adjust Mac output volume in one panel.
+macOS Sonoma 14 or later. Check your chip in  → About This Mac.
+
+| Mac | Installer |
+| --- | --- |
+| Apple Silicon (M series) | [BudsBloom-arm64.dmg](https://github.com/luohhua/BudsBloom/releases/latest/download/BudsBloom-arm64.dmg) |
+| Intel | [BudsBloom-x86_64.dmg](https://github.com/luohhua/BudsBloom/releases/latest/download/BudsBloom-x86_64.dmg) |
+
+Ad hoc signed and not notarized. Intel hardware testing is pending.
 
 <p align="center">
   <img src="docs/images/budsbloom-mk2.png" width="360" alt="BudsBloom connected to an MK2 with 91% left, 99% right, transparency selected and game mode off">
@@ -10,7 +21,7 @@ BudsBloom is a macOS menu bar app for Bluetooth headphones. Connect your **ROSE 
 
 ## Current status
 
-**BudsBloom 0.3.0** is a fork of [HeyBuds](https://github.com/abaichuan1017/HeyBuds) with a Bluetooth Classic RFCOMM driver for the MK2 and a deployment target of macOS Sonoma 14.0.
+**BudsBloom 0.4.1** is a fork of [HeyBuds](https://github.com/abaichuan1017/HeyBuds) with a Bluetooth Classic RFCOMM driver for the MK2 and a deployment target of macOS Sonoma 14.0.
 
 | Feature | Verification |
 | --- | --- |
@@ -29,15 +40,17 @@ BudsBloom retains the 284 entries in the [original HeyBuds catalog](docs/SUPPORT
   <img src="docs/images/widget-large.png" width="344" alt="BudsBloom large">
 </p>
 
-Small, medium and large previews rendered from the SwiftUI views with sample readings. Without headphones, the widget shows the Mac battery. For an MK2 case reading, open the lid and dock one earbud while keeping the other connected. The last reading may remain for up to an hour. The large widget also offers noise and game controls when the MK2 is ready. Clicking may activate BudsBloom. Widget updates can lag.
+Small, medium and large previews rendered from the SwiftUI views with sample readings. Without headphones, the widget shows the Mac battery. For an MK2 case reading, open the lid and dock one earbud while keeping the other connected. The last reading may remain for up to an hour. The large widget adapts noise and game controls to the connected model. Read-only devices retain the battery list. Clicking may activate BudsBloom. Widget updates can lag.
 
 ## Install and register
 
-[Download the DMG](https://github.com/luohhua/BudsBloom/releases) for Apple silicon and macOS 14+. **Experimental widget support.** Registration worked on one Mac running macOS 15.8.2 without a developer account. There is no device lock. Other Macs remain unverified. The app is ad hoc signed and not notarized. macOS may block the download or extension. If blocked, build locally from trusted source.
+[Download the DMG](https://github.com/luohhua/BudsBloom/releases) for Apple silicon or Intel Macs running macOS 14+. **Experimental widget support.** Registration worked on one Mac running macOS 15.8.2 without a developer account. There is no device lock. Other Macs remain unverified. The app is ad hoc signed and not notarized. macOS may block the download or extension. If blocked, build locally from trusted source.
 
 1. Quit any previous copy. Drag BudsBloom.app to Applications and eject the DMG. For local builds, copy the app revealed in Finder to Applications.
 2. Launch from Applications, grant Bluetooth access and keep the menu bar app running for earbud updates.
 3. Right-click the desktop, choose Edit Widgets, search for BudsBloom and add **BudsBloom 电池** in your preferred size.
+
+Starting with 0.4.1, open Settings → Widget management to register or repair the extension. The app verifies the registered version and path. If it is registered but missing from the gallery, re-register it and reopen the gallery. Add it to the desktop manually.
 
 If missing, check the registered extension and its path in Terminal.
 
@@ -91,4 +104,4 @@ bash scripts/bloom.sh test --live
 
 ## Credits and license
 
-Thanks to HeyBuds for the native interface and multi-brand Bluetooth framework, and to HyperRose for its MK2 protocol research. BudsBloom retains the HeyBuds icon. The combined distribution is subject to GPL version 3. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Thanks to HeyBuds for the native interface and multi-brand Bluetooth framework, and to HyperRose for its MK2 protocol research. BudsBloom uses its own [blue earbud icon](scripts/icons/BudsBloom.svg). The combined distribution is subject to GPL version 3. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
