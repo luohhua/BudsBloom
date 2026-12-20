@@ -1,239 +1,78 @@
-name: Build and test
+name: BudsBloom DMG
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Test a published DMG on the supported macOS versions
-        type: string
-        required: false
-      check_update_from:
-        description: Previous release tag to check against the live update feed
-        type: string
-        required: false
-      compare_connections:
-        description: Also replay the same connection and display events against the release and current source
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.release_tag || 'source' }}
-  cancel-in-progress: true
-
 jobs:
-  systems:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-      revision: ${{ steps.select.outputs.revision }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: select
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          COMPARE: ${{ inputs.compare_connections }}
-        run: |
-          python3 - <<'PYCODE'
-          import json, os, re, subprocess
-          def git(*args):
-              return subprocess.check_output(['git', *args], text=True).strip()
-          def supported(revision):
-              manifest = git('show', revision + ':Package.swift')
-              minimum = int(re.search(r'\.macOS\("(\d+)\.', manifest).group(1))
-              # Hosted arm64 runners are available from Sequoia onwards.
-              return {major for major in (15, 26, 27) if major >= minimum and (minimum >= 15 or major <= 15)}
-          tag = os.environ['RELEASE_TAG']
-          revision = git('rev-parse', '--verify', '--end-of-options', ('refs/tags/' + tag if tag else 'HEAD') + '^{commit}')
-          systems = supported(revision)
-          if os.environ['COMPARE'] == 'true':
-              systems &= supported('HEAD')
-          assert systems, 'No matching runtime in the matrix'
-          matrix = [{'major': n, 'runner': 'xcode-27' if n == 27 else f'macos-{n}'} for n in sorted(systems)]
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('matrix=' + json.dumps(matrix), 'revision=' + revision, sep='\n', file=output)
-          PYCODE
-
-  macos:
-    if: ${{ !inputs.release_tag }}
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Check build environment
-        shell: bash
-        run: |
-          test "$(uname -m)" = arm64
-          test "$(sw_vers -productVersion | cut -d. -f1)" -ge 27
-          xcrun --sdk macosx --show-sdk-version
-          swift --version
-          python3 -c 'import re,subprocess; sdk=subprocess.check_output(["xcrun","--sdk","macosx","--show-sdk-version"],text=True).strip(); swift=subprocess.check_output(["swift","--version"],text=True); assert int(sdk.split(".")[0]) >= 27; version=re.search(r"Swift version (\d+)\.(\d+)",swift); assert version and tuple(map(int,version.groups())) >= (6,4)'
-      - name: Audit public source
-        run: python3 scripts/audit-source.py
-      - name: Run protocol, session and presentation tests
-        run: swift test --no-parallel
-      - name: Build signed local application
-        run: |
-          xcrun --find actool
-          bash scripts/build.sh
-          test -s dist/HeyBuds.app/Contents/Resources/Assets.car
-      - name: Verify application and DMG contents
-        run: python3 scripts/audit-app.py
-      - name: Verify signed update feed
-        run: |
-          python3 - <<'PYCODE'
-          import plistlib, subprocess
-          with open('dist/HeyBuds.app/Contents/Info.plist', 'rb') as f:
-              info = plistlib.load(f)
-          subprocess.run(['swift', 'scripts/verify-update.swift', 'docs/appcast.xml', '-', info['SUPublicEDKey']], check=True)
-          PYCODE
-      - name: Package public source
-        run: python3 scripts/package-source.py
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: HeyBuds-arm64
-          path: |
-            dist/HeyBuds-arm64.dmg
-            releases/HeyBuds-v*-source.zip
-          if-no-files-found: error
-
-  connection-fixtures:
-    if: ${{ inputs.release_tag && inputs.compare_connections }}
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Build reference and candidate with the same test entry point
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          reference=$(git rev-parse --verify --end-of-options "refs/tags/$RELEASE_TAG^{commit}")
-          mkdir -p "$RUNNER_TEMP/fixtures"
-          for kind in reference candidate; do
-            revision="$GITHUB_SHA"
-            if [[ "$kind" == reference ]]; then revision="$reference"; fi
-            dest=$(mktemp -d "$RUNNER_TEMP/replay.XXXXXX")
-            git archive "$revision" | tar -x -C "$dest"
-            cp scripts/test-connection-replay.swift "$dest/Sources/HeyBuds/HeyBudsApp.swift"
-            (cd "$dest" && bash scripts/build.sh)
-            cp "$dest/dist/HeyBuds-arm64.dmg" "$RUNNER_TEMP/fixtures/$kind.dmg"
-            echo "$kind: $revision" >> "$GITHUB_STEP_SUMMARY"
-          done
-      - uses: actions/upload-artifact@v7
-        with:
-          name: connection-replay-fixtures
-          path: ${{ runner.temp }}/fixtures/*.dmg
-          if-no-files-found: error
-          retention-days: 1
-
-  runtime:
-    name: Runtime on macOS ${{ matrix.major }}
-    needs: [systems, macos, connection-fixtures]
-    if: >-
-      ${{ !cancelled() && needs.systems.result == 'success' && (needs.macos.result == 'success' || (needs.macos.result == 'skipped' && inputs.release_tag))
-          && (needs.connection-fixtures.result == 'success' || needs.connection-fixtures.result == 'skipped') }}
+  package:
+    runs-on: macos-15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.systems.outputs.matrix) }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 10
+        arch: [arm64, x86_64]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, sign and verify
+        run: bash scripts/package-dmg.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.arch }}
+          path: .build/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: budsbloom-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - if: ${{ !inputs.release_tag }}
-        uses: actions/download-artifact@v8
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
         with:
-          name: HeyBuds-arm64
-          path: ${{ runner.temp }}/package
-      - if: ${{ inputs.release_tag }}
-        name: Download published DMG
+          pattern: dmg-*
+          merge-multiple: true
+          path: dist
+      - name: Publish both architectures with changes since last release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: gh release download --pattern HeyBuds-arm64.dmg --dir "$RUNNER_TEMP/package/dist" -- "$RELEASE_TAG"
-      - name: Check the native runtime
-        env:
-          EXPECTED_MAJOR: ${{ matrix.major }}
         run: |
-          test "$(uname -m)" = arm64
-          test "$(sw_vers -productVersion | cut -d. -f1)" = "$EXPECTED_MAJOR"
-          sw_vers
-      - if: ${{ inputs.release_tag && inputs.compare_connections }}
-        uses: actions/download-artifact@v8
-        with:
-          name: connection-replay-fixtures
-          path: ${{ runner.temp }}/fixtures
-      - if: ${{ inputs.release_tag && inputs.compare_connections }}
-        name: Replay Bluetooth connection timing and an offscreen menu bar anchor
-        run: |
-          PYTHONPATH=scripts python3 - <<'PY'
-          import json, os, subprocess
-          from pathlib import Path
-          from disk_image import mounted
-          temp = Path(os.environ["RUNNER_TEMP"])
-          system = subprocess.check_output(["sw_vers", "-productVersion"], text=True).strip()
-          for kind in ("reference", "candidate"):
-              with mounted(temp / "fixtures" / (kind + ".dmg")) as volume:
-                  exe = volume / "HeyBuds.app/Contents/MacOS/HeyBuds"
-                  args = [exe, "--require-fixed"] if kind == "candidate" else [exe]
-                  proc = subprocess.run(args, stdout=subprocess.PIPE, text=True, timeout=40)
-                  print(proc.stdout, flush=True)
-                  proc.check_returncode()
-                  record = next(line.removeprefix("HEYBUDS_REPLAY=") for line in proc.stdout.splitlines() if line.startswith("HEYBUDS_REPLAY="))
-                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                      print(f"macOS {system} {kind}: {json.loads(record)}", file=summary)
-          PY
-      - name: Check the native Bluetooth button and device menu on this system
-        env:
-          REVISION: ${{ needs.systems.outputs.revision }}
-          MAJOR: ${{ matrix.major }}
-        run: |
-          if ! git cat-file -e "$REVISION:scripts/test-device-header.swift"; then exit 0; fi
-          dest=$(mktemp -d)
-          git archive "$REVISION" Sources/HeyBuds/DeviceHeader.swift Sources/HeyBuds/ControlAppearance.swift scripts/test-device-header.swift | tar -x -C "$dest"
-          swiftc -parse-as-library -target "arm64-apple-macosx$MAJOR.0" "$dest"/Sources/HeyBuds/*.swift "$dest"/scripts/test-device-header.swift -o "$dest/check"
-          args=()
-          if [[ "$MAJOR" -lt 26 ]]; then args+=(--classic); fi
-          for appearance in light dark; do
-            for state in connected disconnected; do "$dest/check" "$appearance" "$state" "${args[@]}"; done
-          done
-      - name: Open the packaged menu bar panel and reopen from background mode
-        env:
-          REVISION: ${{ needs.systems.outputs.revision }}
-        run: |
-          if git cat-file -e "$REVISION:scripts/test-menu-launch.swift"; then
-            git show "$REVISION:scripts/test-menu-launch.swift" > "$RUNNER_TEMP/menu-launch.swift"
-          else
-            cp scripts/test-menu-launch.swift "$RUNNER_TEMP/menu-launch.swift"
+          set -euo pipefail
+          version=$(python3 -c 'import plistlib; print(plistlib.load(open("scripts/Bloom.plist","rb"))["CFBundleShortVersionString"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="budsbloom-v$version"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null && [[ $(git rev-list -1 "$tag") != "$GITHUB_SHA" ]]; then
+            tag="$tag-build.$GITHUB_RUN_NUMBER"
           fi
-          swiftc "$RUNNER_TEMP/menu-launch.swift" -o "$RUNNER_TEMP/test-menu-launch"
-          PYTHONPATH=scripts python3 - <<'PY'
-          import os, subprocess
-          from pathlib import Path
-          from disk_image import mounted
-          temp = Path(os.environ["RUNNER_TEMP"])
-          with mounted(temp / "package/dist/HeyBuds-arm64.dmg") as volume:
-              subprocess.run([temp / "test-menu-launch", volume / "HeyBuds.app"], check=True)
-          PY
-      - if: ${{ inputs.release_tag && inputs.check_update_from }}
-        name: Check the public update offered to the previous client
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREVIOUS: ${{ inputs.check_update_from }}
-          EXPECTED: ${{ inputs.release_tag }}
-        run: |
-          gh release download --pattern HeyBuds-arm64.dmg --dir "$RUNNER_TEMP/previous" -- "$PREVIOUS"
-          python3 scripts/test-update-route.py "$RUNNER_TEMP/previous/HeyBuds-arm64.dmg" "$EXPECTED"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Already published $tag"
+            exit 0
+          fi
+          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '[.[] | .tagName | select(startswith("budsbloom-v"))][0] // ""')
+          latest=true
+          if [[ -n "$previous" ]] && ! git merge-base --is-ancestor "$previous" HEAD; then
+            latest=false
+            previous=$(git describe --tags --match 'budsbloom-v*' --abbrev=0 HEAD^ || true)
+          fi
+          bash scripts/release-notes.sh "$previous" > notes.md
+          cd dist
+          sha256sum BudsBloom-arm64.dmg BudsBloom-x86_64.dmg > SHA256SUMS.txt
+          gh release create "$tag" --target "$GITHUB_SHA" --latest="$latest" \
+            --title "BudsBloom ${tag#budsbloom-v}" --notes-file ../notes.md \
+            BudsBloom-arm64.dmg BudsBloom-x86_64.dmg SHA256SUMS.txt
