@@ -86,6 +86,7 @@ import HeyBudsBluetooth
     }
     private func finishLaunching(catalog:ModelCatalog) {
         model=AppModel(catalog:catalog)
+        model.widgets.check()
         batteryPublisher.start()
         model.onBatterySnapshot = { [weak self] device, display in self?.batteryPublisher.publish(device:device,display:display,controls:self?.model?.widgetControls) }
         model.onStatusChange = { [weak self] in self?.updateStatus() }
@@ -260,8 +261,8 @@ import HeyBudsBluetooth
     func application(_ application:NSApplication, open urls:[URL]) {
         guard urls.count==1,let url=urls.first else { return }
         if url==WidgetSnapshot.panel { showPanel(); return }
-        guard let model,let controls=model.widgetControls,!controls.busy,
-              let action=WidgetSnapshot.Action.parse(url,for:controls.session) else {
+        guard let model,let controls=model.widgetControls,
+              let action=controls.resolve(url) else {
             batteryPublisher.reload()
             return
         }
@@ -269,9 +270,9 @@ import HeyBudsBluetooth
         // callers as untrusted even if they have read the local status feed.
         if action != .refresh && !isSystemWidgetSender {
             let alert=NSAlert()
-            alert.messageText="BudsBloom · ROSE BudsFeel MK2"
-            let titles:[WidgetSnapshot.Action:String]=[.anc:"降噪",.off:"关闭降噪",.transparency:"通透",.windNoise:"抗风噪",.gameOn:"开启游戏模式",.gameOff:"关闭游戏模式"]
-            alert.informativeText="确认操作「" + (titles[action] ?? "") + "」？"
+            alert.messageText="BudsBloom · \(controls.modelName)"
+            let title = action == .off ? "关闭降噪" : action.title
+            alert.informativeText="确认操作「" + title + "」？"
             alert.addButton(withTitle:"取消")
             alert.addButton(withTitle:"确认")
             guard alert.runModal() == .alertSecondButtonReturn else { return }

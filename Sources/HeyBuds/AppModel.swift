@@ -12,6 +12,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
 
 @MainActor @Observable final class AppModel {
     let catalog:ModelCatalog
+    let widgets = WidgetManager()
     let localBatteries: LocalBatteryProfiles
     let localProfiles: LocalProfiles
     private var activeLocal: (id: String, key: String, service: LocalService, peer: String?)?
@@ -792,24 +793,28 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
 
 extension AppModel {
     var widgetControls:WidgetSnapshot.Controls? {
-        guard ready, model?.id == RoseMK2.id, let session else { return nil }
-        let noise = session.canWrite(Command.setNoise,reading:Command.noise) ? state.noise?.rawValue : nil
+        guard ready, let model, let session else { return nil }
+        // Use the same write and readback requirements as the menu bar. T500 pushes reports.
+        let writable = session.canWrite(Command.setNoise, reading:model.isT500 ? nil : Command.noise)
+        let options = writable ? model.noiseOptions.map { $0.mode.rawValue } : []
         let game = session.gameFeature.flatMap { session.canSetFeature($0) ? state.switches[$0.switchID] : nil }
-        return .init(session:sessionID,noise:noise,game:game,busy:operationBusy,
-                     failed:widgetOperationFailed)
+        // Only catalog labels may leave the app, never Bluetooth nicknames or addresses.
+        let label = catalog.model(id:model.id)?.name ?? "耳机"
+        return .init(session:sessionID, modelName:label, singleBattery:model.singleBattery,
+                     options:options, noise:state.noise?.rawValue, game:game,
+                     busy:operationBusy, failed:widgetOperationFailed)
     }
 
     func handleWidgetAction(_ url:URL) {
-        guard let controls=widgetControls,!controls.busy,
-              let action=WidgetSnapshot.Action.parse(url,for:controls.session) else { return }
+        guard let action=widgetControls?.resolve(url) else { return }
         switch action {
         case .refresh: performRefresh()
         case .gameOn,.gameOff:
             let target=action == .gameOn
-            guard controls.game == !target,let feature=session?.gameFeature else { return }
+            guard let feature=session?.gameFeature else { return }
             perform { try await $0.setFeature(feature,enabled:target) }
         default:
-            guard controls.noise != nil,let mode=NoiseMode(rawValue:action.rawValue) else { return }
+            guard let mode=NoiseMode(rawValue:action.rawValue) else { return }
             selectNoise(mode)
         }
     }

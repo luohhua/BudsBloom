@@ -4,7 +4,7 @@ import Foundation
 /// two generations of the app from owning the same earbud control session.
 enum AppIdentity {
     static let name="BudsBloom"
-    static let version="0.3.0"
+    static let version="0.4.1"
     static let projectURL=URL(string:"https://github.com/luohhua/BudsBloom")!
     static let releasesURL=projectURL.appendingPathComponent("releases/latest")
     static let bundleID="local.budsbloom.app"

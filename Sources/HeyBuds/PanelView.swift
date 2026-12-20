@@ -52,7 +52,7 @@ struct PanelView: View {
     @ViewState private var manualDevices=false
     private var maxHeight:CGFloat { max(280,(NSScreen.main?.visibleFrame.height ?? 800)-100) }
     var body:some View {
-        let offset: CGFloat = reduceMotion ? 0 : (navigation.goingBack ? -8 : 8)
+        let offset: CGFloat = reduceMotion ? 0 : (navigation.goingBack ? -4 : 4)
         ScrollView {
             VStack(alignment:.leading,spacing:14) {
                 if page == .home { header; home }
@@ -67,6 +67,7 @@ struct PanelView: View {
                 guard height.isFinite, height > 0 else { return }
                 let measured=ceil(height)
                 guard abs(contentHeight-measured) > 0.5 else { return }
+                // Commit the viewport and popover together to avoid vertical drift.
                 var transaction=Transaction(animation:nil)
                 transaction.disablesAnimations=true
                 withTransaction(transaction) {
@@ -84,7 +85,7 @@ struct PanelView: View {
             content.offset(x:x)
         } keyframes: { _ in
             MoveKeyframe(offset)
-            CubicKeyframe(0.0,duration:0.18)
+            LinearKeyframe(0.0,duration:0.14,timingCurve:.easeOut)
         }
         .background(reduceTransparency ? Color(nsColor:.windowBackgroundColor) : Color.clear)
         .preferredColorScheme(app.appearance == "dark" ? .dark : app.appearance == "light" ? .light : nil)
@@ -651,6 +652,7 @@ struct PanelView: View {
             if let warning=app.overrideWarning {
                 Text(warning).font(.caption).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
             }
+            settingsGroup(L("小组件管理","Widget management")) { WidgetManagement(manager:app.widgets) }
             AboutSection()
         }
     }
@@ -704,8 +706,13 @@ struct PanelView: View {
             Button { navigation.open(.settings) } label: {
                 Image(systemName:"gearshape").font(.system(size:13))
                     .frame(width:24,height:28).contentShape(Rectangle())
+                    .overlay(alignment:.topTrailing) {
+                        if app.widgets.needsAttention {
+                            Circle().fill(.orange).frame(width:6,height:6).padding(.top,3)
+                        }
+                    }
             }
-                .help(L("BudsBloom 设置","BudsBloom Settings")).accessibilityLabel(L("BudsBloom 设置","BudsBloom Settings"))
+                .help(app.widgets.needsAttention ? L("在设置中检查小组件注册","Check widget registration in Settings") : L("BudsBloom 设置","BudsBloom Settings")).accessibilityLabel(L("BudsBloom 设置","BudsBloom Settings"))
             if app.ready {
                 RefreshButton(app:app)
             }
