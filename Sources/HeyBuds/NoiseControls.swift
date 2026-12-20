@@ -46,16 +46,16 @@ struct NoiseControls: View {
             VStack(spacing:8) {
                 Image(systemName:noiseSymbol(group)).font(.system(size:22))
                     .symbolEffect(.pulse,isActive:waiting && !reduceMotion)
-                    .foregroundStyle(selected ? Color.white : Color.primary)
+                    .foregroundStyle(selected ? Color.onTianyiBlue : Color.primary)
                     .frame(width:54,height:54)
                     .background {
-                        Circle().fill(Color.accentColor)
+                        Circle().fill(Color.tianyiBlue)
                             .scaleEffect(reduceMotion || selected ? 1 : 0.78)
                             .opacity(selected ? 1 : 0)
                     }
                     .modifier(ListeningSurface(selected:false,shape:Circle()))
                     .overlay {
-                        Circle().strokeBorder(Color.accentColor,lineWidth:1.5).padding(-3)
+                        Circle().strokeBorder(Color.tianyiBlue,lineWidth:1.5).padding(-3)
                             .opacity(waiting ? 1 : 0)
                             .scaleEffect(reduceMotion || waiting ? 1 : 0.92)
                     }

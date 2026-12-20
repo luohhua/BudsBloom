@@ -26,15 +26,15 @@ struct ListeningControls: View {
                     VStack(spacing:5) {
                         if !compact {
                             Image(systemName:symbol(action)).font(.system(size:19,weight:.medium))
-                                .foregroundStyle(selected && rendering == .fullColor ? Color.white:Color.primary)
+                                .foregroundStyle(selected && rendering == .fullColor ? Color.onTianyiBlue:Color.primary)
                                 .frame(width:41,height:41)
-                                .background(selected ? Color.blue:Color.secondary.opacity(0.13),in:Circle())
+                                .background(selected ? Color.tianyiBlue:Color.secondary.opacity(0.13),in:Circle())
                                 .overlay { if selected && rendering != .fullColor { Circle().stroke(.primary,lineWidth:2) } }
                         }
                         Text(action.title).font(.system(size:11,weight:selected ? .bold:.regular))
                             .frame(maxWidth:.infinity,minHeight:compact ? 26 : 14)
-                            .foregroundStyle(compact && selected && rendering == .fullColor ? Color.white:Color.primary)
-                            .background(compact ? (selected ? Color.blue : Color.secondary.opacity(0.13)) : Color.clear,in:Capsule())
+                            .foregroundStyle(compact && selected && rendering == .fullColor ? Color.onTianyiBlue:Color.primary)
+                            .background(compact ? (selected ? Color.tianyiBlue : Color.secondary.opacity(0.13)) : Color.clear,in:Capsule())
                             .overlay { if compact && selected && rendering != .fullColor { Capsule().stroke(.primary,lineWidth:2) } }
                     }.frame(maxWidth:.infinity)
                 }.accessibilityLabel(action.title).accessibilityValue(selected ? "已选中":"")
@@ -79,7 +79,7 @@ struct ListeningControls: View {
                             Spacer()
                             Circle().fill(.white).frame(width:16,height:16).padding(2)
                                 .frame(width:34,alignment:game ? .trailing:.leading)
-                                .background(game ? Color.green:Color.secondary.opacity(0.35),in:Capsule())
+                                .background(game ? Color.tianyiBlue:Color.secondary.opacity(0.35),in:Capsule())
                         }.frame(height:34)
                     }.accessibilityLabel("游戏模式").accessibilityValue(game ? "开":"关")
                 }

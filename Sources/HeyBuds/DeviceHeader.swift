@@ -26,7 +26,7 @@ struct BluetoothGlyph: View {
         ?? Image(systemName: "antenna.radiowaves.left.and.right")
 
     var body: some View {
-        (connected ? Color.blue : Color.yellow)
+        (connected ? Color.tianyiBlue : Color.yellow)
             .frame(width: 16, height: 18)
             .mask { Self.template.resizable().scaledToFit() }
             .accessibilityHidden(true)

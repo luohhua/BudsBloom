@@ -89,8 +89,8 @@ struct PanelView: View {
         }
         .background(reduceTransparency ? Color(nsColor:.windowBackgroundColor) : Color.clear)
         .preferredColorScheme(app.appearance == "dark" ? .dark : app.appearance == "light" ? .light : nil)
-        .sheet(isPresented:$manualDevices) { ManualDeviceSheet(app:app) }
-        .sheet(item:$editEQ) { context in EQEditor(app:app,context:context) { if editEQ?.id == context.id { editEQ=nil } } }
+        .sheet(isPresented:$manualDevices) { ManualDeviceSheet(app:app).bloomTint() }
+        .sheet(item:$editEQ) { context in EQEditor(app:app,context:context) { if editEQ?.id == context.id { editEQ=nil } }.bloomTint() }
         .alert(L("查找耳机","Find earbuds"),isPresented:Binding(
             get:{ findSession != nil },set:{ if !$0 { findSession=nil } }),presenting:findSession) { sessionID in
             Button(L("开始响铃","Start ringing")) {
@@ -100,6 +100,7 @@ struct PanelView: View {
             Button(L("取消","Cancel"),role:.cancel) { }
         } message: { _ in Text(L("请先摘下耳机。可随时点“停止响铃”结束。","Remove the earbuds first. Use Stop ringing to end the sound.")) }
         .font(.system(size:13))
+        .bloomTint()
         .onChange(of:app.selectedID) { _,_ in navigation.open(.home);editEQ=nil;findSession=nil }
         .onChange(of:app.sessionID) { _,_ in editEQ=nil;findSession=nil }
     }
@@ -953,7 +954,7 @@ private struct RefreshButton: View {
         Button(action:app.performRefresh) {
             Image(systemName:"arrow.clockwise").font(.system(size:12,weight:.medium))
                 .symbolEffect(.pulse,isActive:active && !reduceMotion)
-                .foregroundStyle(active ? Color.accentColor : Color.secondary)
+                .foregroundStyle(active ? Color.tianyiBlue : Color.secondary)
                 .frame(width:24,height:28).contentShape(Rectangle())
         }.disabled(app.operationBusy).help(label).accessibilityLabel(label)
     }

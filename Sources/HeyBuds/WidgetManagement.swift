@@ -81,8 +81,8 @@ struct WidgetManagement: View {
             } else {
                 Button { manager.check(register:true) } label: {
                     Text(action).fontWeight(.medium).frame(maxWidth:.infinity,minHeight:26)
-                        .foregroundStyle(Color.black.opacity(0.82))
-                        .background(Color(red:0.4,green:0.8,blue:1),in:RoundedRectangle(cornerRadius:8))
+                        .foregroundStyle(Color.onTianyiBlue)
+                        .background(Color.tianyiBlue,in:RoundedRectangle(cornerRadius:8))
                 }.buttonStyle(.plain).disabled(manager.busy || manager.status == nil)
                 if case .failed(let error) = manager.status {
                     hint(error)

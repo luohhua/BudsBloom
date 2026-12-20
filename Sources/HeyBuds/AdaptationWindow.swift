@@ -21,7 +21,7 @@ import HeyBudsProtocol
             window.title = L("BudsBloom · 设备适配", "BudsBloom · Device support")
             window.contentViewController = NSHostingController(rootView: AdaptationView(
                 app: app, wizard: DeviceAdaptation(device: device, app: app),
-                close: { [weak window] in window?.close() }))
+                close: { [weak window] in window?.close() }).bloomTint())
             window.center()
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -107,7 +107,7 @@ struct AdaptationView: View {
             }
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { i in
-                    Capsule().fill(i < progress ? Color.accentColor : Color.secondary.opacity(0.18)).frame(height: 4)
+                    Capsule().fill(i < progress ? Color.tianyiBlue : Color.secondary.opacity(0.18)).frame(height: 4)
                 }
             }.accessibilityHidden(true)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: progress)

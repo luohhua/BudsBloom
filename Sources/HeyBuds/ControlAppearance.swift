@@ -13,16 +13,16 @@ struct ListeningSurface<S:Shape>:ViewModifier {
 
     @ViewBuilder func body(content:Content) -> some View {
         if transparencyOverride ?? reduceTransparency {
-            content.background(selected ? Color.accentColor : Color(nsColor:.controlBackgroundColor),in:shape)
+            content.background(selected ? Color.tianyiBlue : Color(nsColor:.controlBackgroundColor),in:shape)
         } else {
             #if compiler(>=6.2)
             if #available(macOS 26, *) {
-                content.glassEffect(selected ? .regular.tint(.accentColor).interactive() : .regular.interactive(), in: shape)
+                content.glassEffect(selected ? .regular.tint(.tianyiBlue).interactive() : .regular.interactive(), in: shape)
             } else {
-                content.background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial),in:shape)
+                content.background(selected ? AnyShapeStyle(Color.tianyiBlue) : AnyShapeStyle(.regularMaterial),in:shape)
             }
             #else
-            content.background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial),in:shape)
+            content.background(selected ? AnyShapeStyle(Color.tianyiBlue) : AnyShapeStyle(.regularMaterial),in:shape)
             #endif
         }
     }

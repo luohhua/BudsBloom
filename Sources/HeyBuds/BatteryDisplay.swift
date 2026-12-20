@@ -127,7 +127,7 @@ private struct BatteryCell: View {
         guard let reading = item.reading else { return history == nil ? .clear : .secondary }
         if reading.charging { return .green }
         if reading.percent <= threshold { return reading.percent <= 10 ? .red : .orange }
-        return .accentColor
+        return .tianyiBlue
     }
     var body: some View {
         let percent = item.reading?.percent ?? history?.percent

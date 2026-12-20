@@ -40,7 +40,7 @@ struct NoiseCheckView: View {
                 }
                 HStack(spacing: 6) {
                     ForEach(1...4, id: \.self) { index in
-                        Capsule().fill(index <= progress ? Color.accentColor : Color.secondary.opacity(0.18))
+                        Capsule().fill(index <= progress ? Color.tianyiBlue : Color.secondary.opacity(0.18))
                             .frame(height: 4)
                     }
                 }.accessibilityHidden(true)

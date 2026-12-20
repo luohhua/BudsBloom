@@ -69,7 +69,7 @@ private struct Ring:View {
             Circle().strokeBorder(.secondary.opacity(0.19),lineWidth:width)
             if let n=gauge.percent,n>0 {
                 Circle().inset(by:width/2).trim(from:0,to:Double(n)/100)
-                    .stroke(n<=20 && !gauge.charging ? Color.red : Color.green,
+                    .stroke(n<=20 && !gauge.charging ? Color.red : (gauge.charging ? Color.green : Color.tianyiBlue),
                             style:StrokeStyle(lineWidth:width,lineCap:.round))
                     .rotationEffect(.degrees(-90)).widgetAccentable()
             }
@@ -188,6 +188,7 @@ struct BatteryView:View {
                 }
             }
         }.lineLimit(1).minimumScaleFactor(0.75)
+        .bloomTint()
         .containerBackground(.background,for:.widget)
     }
 }

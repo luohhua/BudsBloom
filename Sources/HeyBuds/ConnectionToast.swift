@@ -190,7 +190,7 @@ private final class ConnectionNotificationPanel:NSPanel {
             },onClose:{ [weak self,weak panel] in
                 guard let panel, self?.panel === panel else { return }
                 self?.dismiss()
-            }))
+            }).bloomTint())
         let anchorScreen=anchor.flatMap { rect in
             rect.isEmpty ? nil : NSScreen.screens.first { $0.frame.contains(NSPoint(x:rect.midX,y:rect.midY)) }
         }
