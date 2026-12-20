@@ -1,93 +1,61 @@
-# BudsBloom · ROSE MK2 分支
+# BudsBloom
 
-请先阅读 [本分支使用、构建与测试说明](BudsBloom.md)。以下保留 HeyBuds 上游文档，其版本要求、下载和更新说明仅针对原版。
+[English](README_EN.md) · [从源码构建](#从源码构建) · [验证记录](BudsBloom.md)
 
----
+BudsBloom 是一款 macOS 菜单栏耳机控制工具。连接 **ROSE BudsFeel MK2** 后，点开菜单栏就能查看左右耳电量、当前噪声模式和游戏模式，还能调节 Mac 输出音量。
 
-<p align="center"><img src="docs/HeyBuds.png" alt="HeyBuds" width="112"></p>
-<h1 align="center">HeyBuds</h1>
-<p align="center"><strong>你的耳机，随手可控。</strong></p>
-<p align="center">在 Mac 菜单栏查看电量、切换降噪和通透、调整音效与管理多设备连接。</p>
-<p align="center"><a href="README_EN.md">English</a> · <a href="docs/SUPPORTED_DEVICES.md">支持型号</a> · <a href="CHANGELOG.md">更新记录</a></p>
+<p align="center">
+  <img src="docs/images/budsbloom-mk2.png" width="360" alt="BudsBloom 实机面板，左耳 91%，右耳 99%，通透模式，游戏模式关闭">
+</p>
 
-## 下载
+## 当前版本
 
-<table width="100%">
-  <tr><th width="700">适用系统</th><th width="380">版本</th></tr>
-  <tr>
-    <td align="center">macOS 27 Golden Gate、26 Tahoe</td>
-    <td align="center"><strong><a href="https://github.com/abaichuan1017/HeyBuds/releases/download/v1.3.1/HeyBuds-arm64.dmg">HeyBuds 1.3.1</a></strong></td>
-  </tr>
-  <tr>
-    <td align="center">macOS 15 Sequoia、14 Sonoma、13 Ventura</td>
-    <td align="center"><a href="https://github.com/abaichuan1017/HeyBuds/releases/download/0.6.9/HeyBuds-arm64.dmg">HeyBuds 0.6.8</a></td>
-  </tr>
-</table>
+**0.1.0 开发版** 基于 [HeyBuds](https://github.com/abaichuan1017/HeyBuds) 开发，加入了 MK2 的经典蓝牙 RFCOMM 协议，并将最低部署目标调整为 macOS Sonoma 14.0。
 
-<table width="100%">
-  <tr>
-    <th width="460">主面板</th>
-    <th width="345">高级功能</th>
-    <th width="275">未连接</th>
-  </tr>
-  <tr>
-    <td rowspan="5" align="center"><img src="docs/images/home.jpg" alt="HeyBuds 电量与降噪面板" width="100%"></td>
-    <td rowspan="5" align="center"><img src="docs/images/advanced.jpg" alt="HeyBuds 音效与高级功能" width="100%"></td>
-    <td align="center"><img src="docs/images/disconnected.jpg" alt="HeyBuds 未连接状态" width="100%"></td>
-  </tr>
-  <tr><th>连接弹窗</th></tr>
-  <tr><td align="center"><img src="docs/images/connection-popup.jpg" alt="HeyBuds 连接弹窗预览（示例电量）" width="100%"></td></tr>
-  <tr><th>已连接</th></tr>
-  <tr><td align="center"><img src="docs/images/connected.jpg" alt="HeyBuds 已连接耳机的音量调节面板（示例设备）" width="100%"></td></tr>
-</table>
+| 功能 | 验证进度 |
+| --- | --- |
+| 自动识别、连接、读取左右耳电量和模式 | 已在 Apple Silicon、macOS 15.8.2 和 MK2 真机上验证 |
+| 充电盒电量 | 已支持解析。耳机未提供有效读数时显示横线 |
+| 关闭、降噪、通透、抗风噪及游戏开关 | 已通过模拟写入和回读测试，尚未在真机上切换验证 |
+| macOS 14、Intel Mac、休眠唤醒 | 尚未实机验证 |
 
-## 支持范围
+BudsBloom 保留了 [HeyBuds 原有设备目录](docs/SUPPORTED_DEVICES.md) 的 284 条记录，加入 MK2 后共 285 条。目录包含产品 ID、别名和系列匹配规则。其他品牌尚未逐款回归验证。
 
-<table width="100%">
-  <tr>
-    <th width="115">设备</th>
-    <th width="665">型号</th>
-    <th width="300">功能</th>
-  </tr>
-  <tr>
-    <td align="center" nowrap>已适配</td>
-    <td align="center">
-      <a href="docs/SUPPORTED_DEVICES.md#oppo">OPPO</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#oneplus">OnePlus</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#realme--dizo">realme&nbsp;/&nbsp;DIZO</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#vivo">vivo</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#iqoo">iQOO</a><br>
-      <a href="docs/SUPPORTED_DEVICES.md#huawei">华&NoBreak;为</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#honor">荣&NoBreak;耀</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#xiaomi--redmi">小&NoBreak;米&nbsp;/&nbsp;Redmi</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#edifier">漫&NoBreak;步&NoBreak;者</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#soundcore">声&NoBreak;阔</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#sennheiser">森&NoBreak;海&NoBreak;塞&NoBreak;尔</a><br>
-      <a href="docs/SUPPORTED_DEVICES.md#jbl">JBL</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#samsung">三&NoBreak;星</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#google">Google</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#bose">Bose</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#nothing--cmf">Nothing&nbsp;/&nbsp;CMF</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#sony">Sony</a>
-    </td>
-    <td align="center" nowrap>连接弹窗<br>音量调节<br>电量 · 降噪 · EQ</td>
-  </tr>
-  <tr>
-    <td align="center" nowrap>未适配</td>
-    <td align="center">其他蓝牙耳机和音箱</td>
-    <td align="center" nowrap>连接弹窗<br>音量调节</td>
-  </tr>
-</table>
+## 从源码构建
 
-[完整型号清单](docs/SUPPORTED_DEVICES.md) · [功能与限制](docs/COMPATIBILITY.md)
+需要 Git、Swift 编译器和 macOS SDK。已验证的组合是 Swift 6.1.2 与 macOS 15.5 SDK。脚本直接调用 `swiftc`，按当前 Mac 的处理器架构构建。
 
-## 为自己的设备适配
+```bash
+git clone https://github.com/luohhua/BudsBloom.git
+cd BudsBloom
+bash scripts/build.sh
+open .build/bloom/BudsBloom.app
+```
 
-**1.4 开发版**支持为未收录的耳机添加本机控制。连接后点「为此设备适配」，读取蓝牙状态，逐项测试降噪、通透、EQ 等功能。耳机支持相应协议并通过双向验证后，保存即可在面板使用。
+构建产物使用本地临时签名，未经 Apple 公证。此分支停用了上游自动更新。更新时在仓库内执行 `git pull --ff-only`，然后重新构建。
 
-[设备适配指南](docs/ADAPT_DEVICE.md) · [下载独立电量助手（1.3）](https://github.com/abaichuan1017/HeyBuds/raw/refs/heads/main/scripts/heybuds-adapt.rb) · [提交 PR](docs/ADAPT_DEVICE.md#提交-pr)
+## 首次连接
 
-## 安装与使用
+1. 退出 HeyBuds 和 EncoBar，在 Mac 的蓝牙设置中连接 MK2。
+2. 启动 BudsBloom，按提示允许蓝牙访问，点击菜单栏耳机图标。
+3. 如果音频正常但面板读不到状态，先暂时断开手机或平板与耳机的连接，再点面板底部的刷新按钮。测试中，MK2 仅连接 Mac 时恢复了状态响应。
 
-1. 打开对应系统版本的 DMG，将 HeyBuds 拖入「应用程序」。
-2. 在系统蓝牙设置中配对并连接耳机。打开 HeyBuds，允许蓝牙访问后从菜单栏选择设备。
+## 开发与测试
 
-首次打开 HeyBuds 时，可能需要在「系统设置 → 隐私与安全性」中点击「仍要打开」。[Apple 说明](https://support.apple.com/zh-cn/102445)
+离线测试会重放 MK2 状态帧，检查设备匹配、分包、粘包、校验和及设置回读。模拟写入只发生在内存中。
 
-在设备菜单中打开「管理设备…」可显示或隐藏已配对的设备。要配对新耳机，请打开「蓝牙设置…」。
+```bash
+bash scripts/bloom.sh test
+```
 
-## 开发与反馈
+当 Mac 只连接了一副可识别的 MK2 时，可追加真机只读检查。该命令不会切换耳机模式。
 
-构建需要 Swift 6.4 和 macOS 27 SDK。[构建与贡献](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/abaichuan1017/HeyBuds/issues)
+```bash
+bash scripts/bloom.sh test --live
+```
 
-## 许可与致谢
+[RoseProtocol.swift](Sources/HeyBudsProtocol/RoseProtocol.swift) 负责指令编码和响应解析。[RoseSession.swift](Sources/HeyBudsBluetooth/RoseSession.swift) 负责查询、重试与写入确认。收到 ACK 后，应用还会重新查询状态，只有返回值与目标一致才确认设置成功。
 
-采用 [GPL-3.0-or-later](LICENSE) 许可。[致谢](THIRD_PARTY_NOTICES.md)
+## 来源与许可
 
-HeyBuds 是独立社区项目，与所列品牌无隶属关系。
+感谢 HeyBuds 提供原生界面和多品牌通信框架，感谢 HyperRose 的 MK2 协议研究。BudsBloom 沿用 HeyBuds 图标和部分上游链接。组合发行适用 GPL 第 3 版，详见 [LICENSE](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。

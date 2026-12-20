@@ -1,88 +1,61 @@
-<p align="center"><img src="docs/HeyBuds.png" alt="HeyBuds" width="112"></p>
-<h1 align="center">HeyBuds</h1>
-<p align="center"><strong>Your earbuds, a click away.</strong></p>
-<p align="center">Check batteries, switch noise modes, tune your sound and manage connections from the Mac menu bar.</p>
-<p align="center"><a href="README.md">简体中文</a> · <a href="docs/SUPPORTED_DEVICES.md">Supported models</a> · <a href="CHANGELOG.md">Changelog</a></p>
+# BudsBloom
 
-## Download for Apple silicon
+[简体中文](README.md) · [Build from source](#build-from-source) · [Development notes in Chinese](BudsBloom.md)
 
-<table width="100%">
-  <tr><th width="700">Supported systems</th><th width="380">Version</th></tr>
-  <tr>
-    <td align="center">macOS 27 Golden Gate, 26 Tahoe</td>
-    <td align="center"><strong><a href="https://github.com/abaichuan1017/HeyBuds/releases/download/v1.3.1/HeyBuds-arm64.dmg">HeyBuds 1.3.1</a></strong></td>
-  </tr>
-  <tr>
-    <td align="center">macOS 15 Sequoia, 14 Sonoma, 13 Ventura</td>
-    <td align="center"><a href="https://github.com/abaichuan1017/HeyBuds/releases/download/0.6.9/HeyBuds-arm64.dmg">HeyBuds 0.6.8</a></td>
-  </tr>
-</table>
+BudsBloom is a macOS menu bar app for Bluetooth headphones. Connect your **ROSE BudsFeel MK2** to see the battery level of each earbud, check noise control and game mode, and adjust Mac output volume in one panel.
 
-<table width="100%">
-  <tr>
-    <th width="460">Main panel</th>
-    <th width="345">Advanced features</th>
-    <th width="275">Disconnected</th>
-  </tr>
-  <tr>
-    <td rowspan="5" align="center"><img src="docs/images/home.jpg" alt="HeyBuds battery and noise controls" width="100%"></td>
-    <td rowspan="5" align="center"><img src="docs/images/advanced.jpg" alt="HeyBuds sound settings and advanced features" width="100%"></td>
-    <td align="center"><img src="docs/images/disconnected.jpg" alt="HeyBuds disconnected state" width="100%"></td>
-  </tr>
-  <tr><th>Connection pop-up</th></tr>
-  <tr><td align="center"><img src="docs/images/connection-popup.jpg" alt="HeyBuds connection pop-up preview (sample battery levels)" width="100%"></td></tr>
-  <tr><th>Connected</th></tr>
-  <tr><td align="center"><img src="docs/images/connected.jpg" alt="HeyBuds volume control for connected headphones (sample device)" width="100%"></td></tr>
-</table>
+<p align="center">
+  <img src="docs/images/budsbloom-mk2.png" width="360" alt="BudsBloom connected to an MK2 with 91% left, 99% right, transparency selected and game mode off">
+</p>
 
-## Compatibility
+## Current status
 
-<table width="100%">
-  <tr>
-    <th width="150">Device</th>
-    <th width="600">Models</th>
-    <th width="330">Features</th>
-  </tr>
-  <tr>
-    <td align="center">Supported</td>
-    <td align="center">
-      <a href="docs/SUPPORTED_DEVICES.md#oppo">OPPO</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#oneplus">OnePlus</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#realme--dizo">realme&nbsp;/&nbsp;DIZO</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#vivo">vivo</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#iqoo">iQOO</a><br>
-      <a href="docs/SUPPORTED_DEVICES.md#huawei">HUAWEI</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#honor">HONOR</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#xiaomi--redmi">Xiaomi&nbsp;/&nbsp;Redmi</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#edifier">EDIFIER</a><br>
-      <a href="docs/SUPPORTED_DEVICES.md#soundcore">Soundcore</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#sennheiser">Sennheiser</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#jbl">JBL</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#samsung">Samsung</a><br>
-      <a href="docs/SUPPORTED_DEVICES.md#google">Google</a>&ensp;<a href="docs/SUPPORTED_DEVICES.md#bose">Bose</a>&emsp;<a href="docs/SUPPORTED_DEVICES.md#nothing--cmf">Nothing&nbsp;/&nbsp;CMF</a>&nbsp;&nbsp;<a href="docs/SUPPORTED_DEVICES.md#sony">Sony</a>
-    </td>
-    <td align="center">Connection pop&#8209;ups<br>Volume control<br>Battery, ANC, EQ</td>
-  </tr>
-  <tr>
-    <td align="center">Other</td>
-    <td align="center">Other Bluetooth headphones and speakers</td>
-    <td align="center">Connection pop&#8209;ups<br>Volume control</td>
-  </tr>
-</table>
+**0.1.0 development build** is a fork of [HeyBuds](https://github.com/abaichuan1017/HeyBuds) with a Bluetooth Classic RFCOMM driver for the MK2 and a deployment target of macOS Sonoma 14.0.
 
-[Full model list](docs/SUPPORTED_DEVICES.md) · [Features and limitations](docs/COMPATIBILITY.md)
+| Feature | Verification |
+| --- | --- |
+| Discovery, connection, earbud battery levels and mode readback | Verified on an MK2 and an Apple silicon Mac running macOS 15.8.2 |
+| Charging case battery | The parser supports it. A dash means the case did not report a valid level |
+| Off, ANC, transparency, wind reduction and game mode | Simulated writes and readback passed. Hardware writes still need verification |
+| macOS 14, Intel Macs and sleep recovery | Awaiting hardware testing |
 
-## Add support for your device
+BudsBloom retains the 284 entries in the [original HeyBuds catalog](docs/SUPPORTED_DEVICES.md). The MK2 brings the total to 285. Entries include product IDs, aliases and series rules. Other brands have not been individually retested in this fork.
 
-**1.4 development builds** let you set up unlisted headphones locally. Connect them and choose **Add support for this device**. HeyBuds reads their Bluetooth status and offers tests for controls such as ANC, transparency and EQ when it recognizes the protocol. Save verified controls to use them in the panel.
+## Build from source
 
-[Device setup guide](docs/ADAPT_DEVICE.md#english) · [Standalone battery assistant for 1.3](https://github.com/abaichuan1017/HeyBuds/raw/refs/heads/main/scripts/heybuds-adapt.rb) · [Contribute a profile](docs/ADAPT_DEVICE.md#share-your-profile)
+Install Git, the Swift compiler and a macOS SDK. The tested combination is Swift 6.1.2 with the macOS 15.5 SDK. The script invokes `swiftc` directly and builds for the host architecture.
 
-## Install and use
+```bash
+git clone https://github.com/luohhua/BudsBloom.git
+cd BudsBloom
+bash scripts/build.sh
+open .build/bloom/BudsBloom.app
+```
 
-1. Open the DMG for your version of macOS and drag HeyBuds to Applications.
-2. Pair and connect your earbuds in Bluetooth settings. Open HeyBuds, allow Bluetooth access and select the device from the menu bar.
+The local build is ad hoc signed and has not been notarized by Apple. Upstream automatic updates are disabled. To update, run `git pull --ff-only` in the repository and rebuild.
 
-On first launch, you may need to choose **Open Anyway** in **System Settings → Privacy & Security**. [Apple’s instructions](https://support.apple.com/en-us/102445)
+## First connection
 
-In the device menu, open Manage devices to show or hide paired devices, or Bluetooth Settings to pair new headphones.
+1. Quit HeyBuds and EncoBar, then connect your MK2 in the Mac Bluetooth settings.
+2. Launch BudsBloom, allow Bluetooth access when prompted and click the earbud icon in the menu bar.
+3. If audio works but the panel shows no readings, temporarily disconnect the earbuds from phones and tablets, then click refresh at the bottom of the panel. The MK2 resumed responding in our tests when only the Mac was connected.
 
-## Development and feedback
+## Development and tests
 
-Building requires Swift 6.4 and the macOS 27 SDK. [Build and contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/abaichuan1017/HeyBuds/issues)
+The offline check replays MK2 reports and tests model matching, fragmented and concatenated frames, checksums and setting readback. All simulated writes stay in memory.
 
-## License and credits
+```bash
+bash scripts/bloom.sh test
+```
 
-Licensed under [GPL-3.0-or-later](LICENSE). [Acknowledgements](THIRD_PARTY_NOTICES.md)
+With exactly one recognized MK2 connected, add a read-only hardware check. This leaves the earbud modes unchanged.
 
-HeyBuds is an independent community project, unaffiliated with the listed brands.
+```bash
+bash scripts/bloom.sh test --live
+```
+
+[RoseProtocol.swift](Sources/HeyBudsProtocol/RoseProtocol.swift) encodes commands and parses responses. [RoseSession.swift](Sources/HeyBudsBluetooth/RoseSession.swift) handles queries, retries and write confirmation. After an acknowledgement, the app requests fresh state and confirms a setting only when the returned value matches the request.
+
+## Credits and license
+
+Thanks to HeyBuds for the native interface and multi-brand Bluetooth framework, and to HyperRose for its MK2 protocol research. BudsBloom retains the HeyBuds icon and some upstream links. The combined distribution is subject to GPL version 3. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
