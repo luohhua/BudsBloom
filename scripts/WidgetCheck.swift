@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(HeyBudsProtocol)
+import HeyBudsProtocol
+#endif
 
 @main struct WidgetCheck {
     static func main() throws {
@@ -23,7 +26,40 @@ import Foundation
             precondition(WidgetSnapshot.Action.parse(URL(string:url.absoluteString+"?extra=1")!,for:id)==nil)
         }
         var live=snapshot
-        live.controls = .init(session:id,noise:"anc",game:false,busy:false,failed:false)
+        typealias Action = WidgetSnapshot.Action
+        func controls(_ options:[String], game:Bool? = nil, busy:Bool = false) -> WidgetSnapshot.Controls {
+            .init(session:id,modelName:"Test",singleBattery:false,options:options,
+                  noise:"anc",game:game,busy:busy,failed:false)
+        }
+        let rose = controls(["off","anc","transparency","windNoise"], game:false)
+        precondition(rose.modes == [.off,.anc,.transparency,.windNoise])
+        precondition(rose.resolve(Action.windNoise.link(session:id)) == .windNoise)
+        precondition(rose.resolve(Action.smart.link(session:id)) == nil)
+        precondition(rose.resolve(Action.gameOn.link(session:id)) == .gameOn)
+        precondition(rose.resolve(Action.gameOff.link(session:id)) == nil)
+        precondition(!controls([]).interactive && controls([],game:true).interactive)
+        precondition(controls([],game:true).resolve(Action.gameOff.link(session:id)) == .gameOff)
+        precondition(controls(["off","off","gameOn"]).modes == [.off])
+        precondition(controls(["off"]).resolve(Action.gameOn.link(session:id)) == nil)
+        precondition(controls(["off"]).resolve(Action.off.link(session:UUID())) == nil)
+        precondition(controls(["off"],busy:true).resolve(Action.off.link(session:id)) == nil)
+        #if canImport(HeyBudsProtocol)
+        let catalog = try ModelCatalog()
+        var layouts = [Int:Int]()
+        for model in catalog.models {
+            let options = model.noiseOptions.map { $0.mode.rawValue }
+            let test = controls(options)
+            precondition(Set(test.modes.map(\.rawValue)) == Set(options))
+            if model.id == RoseMK2.id { precondition(test.modes == rose.modes) }
+            for mode in Action.noiseModes {
+                let allowed = options.contains(mode.rawValue) && mode.rawValue != test.noise
+                precondition((test.resolve(mode.link(session:id)) != nil) == allowed)
+            }
+            layouts[test.modes.count,default:0] += 1
+        }
+        print("Catalog option counts:",layouts)
+        #endif
+        live.controls = rose
         let decoded=try JSONDecoder().decode(WidgetSnapshot.self,from:JSONEncoder().encode(live))
         precondition(decoded.valid(at:now)==live)
         precondition(WidgetSnapshot.Action.parse(WidgetSnapshot.panel,for:id)==nil)

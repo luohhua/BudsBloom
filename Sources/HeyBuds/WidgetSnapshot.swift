@@ -42,15 +42,62 @@ struct CaseHistory {
 extension WidgetSnapshot {
     struct Controls: Codable, Equatable {
         let session: UUID
+        let modelName: String
+        let singleBattery: Bool
+        let modes: [Action]
         let noise: String?
         let game: Bool?
         let busy: Bool
         let failed: Bool
+
+        var interactive: Bool { !modes.isEmpty || game != nil }
+
+        init(session: UUID, modelName: String, singleBattery: Bool, options: [String],
+             noise: String?, game: Bool?, busy: Bool, failed: Bool) {
+            self.session = session
+            self.modelName = String(modelName.prefix(64))
+            self.singleBattery = singleBattery
+            let supported = Action.noiseModes.filter { options.contains($0.rawValue) }
+            modes = supported
+            self.noise = noise
+            self.game = game
+            self.busy = busy
+            self.failed = failed
+        }
+
+        // Resolve against the current session, never against a cached widget timeline.
+        func resolve(_ url: URL) -> Action? {
+            guard !busy, let action = Action.parse(url, for: session) else { return nil }
+            switch action {
+            case .refresh: return action
+            case .gameOn: return game == false ? action : nil
+            case .gameOff: return game == true ? action : nil
+            default: return modes.contains(action) && noise != action.rawValue ? action : nil
+            }
+        }
     }
-    enum Action: String, CaseIterable {
-        case off, anc, transparency, windNoise, gameOn, gameOff, refresh
+    enum Action: String, CaseIterable, Codable {
+        case off, anc, transparency, windNoise, adaptive, smart, light, medium, deep
+        case gameOn, gameOff, refresh
+        static let noiseModes: [Self] = [.off,.anc,.transparency,.windNoise,.adaptive,.smart,.light,.medium,.deep]
+        var title: String {
+            switch self {
+            case .off: return "关闭"
+            case .anc: return "降噪"
+            case .transparency: return "通透"
+            case .windNoise: return "抗风噪"
+            case .adaptive: return "自适应"
+            case .smart: return "智能"
+            case .light: return "轻度"
+            case .medium: return "中度"
+            case .deep: return "深度"
+            case .gameOn: return "开启游戏模式"
+            case .gameOff: return "关闭游戏模式"
+            case .refresh: return "刷新"
+            }
+        }
         func link(session: UUID) -> URL {
-            URL(string:"budsbloom://mk2/\(session.uuidString)/\(rawValue)")!
+            URL(string:"budsbloom://device/\(session.uuidString)/\(rawValue)")!
         }
         static func parse(_ url:URL, for session:UUID) -> Action? {
             allCases.first { $0.link(session:session).absoluteString == url.absoluteString }

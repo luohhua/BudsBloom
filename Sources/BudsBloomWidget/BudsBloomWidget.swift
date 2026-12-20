@@ -110,7 +110,7 @@ struct BatteryView:View {
     private var large:some View {
         VStack(alignment:.leading,spacing:0) {
             HStack {
-                Label("电池",systemImage:"battery.100percent").font(.headline)
+                Label(entry.snapshot.controls?.modelName ?? "电池",systemImage:"battery.100percent").font(.headline)
                 Spacer()
                 Text(entry.date,style:.time).font(.caption).foregroundStyle(.secondary)
             }
@@ -135,11 +135,11 @@ struct BatteryView:View {
     }
     var body:some View {
         Group {
-            if family == .systemLarge, let controls=entry.snapshot.controls {
+            if family == .systemLarge, let controls=entry.snapshot.controls, controls.interactive {
                 VStack(spacing:0) {
                     HStack(spacing:7) {
-                        Image(systemName:"airpods.pro")
-                        Text("ROSE BudsFeel MK2").font(.headline)
+                        Image(systemName:controls.singleBattery ? "headphones" : "airpods.pro")
+                        Text(controls.modelName).font(.headline).truncationMode(.middle)
                         Spacer()
                         Link(destination:WidgetSnapshot.panel) {
                             Label("打开",systemImage:"arrow.up.right").font(.caption.weight(.medium))
@@ -196,7 +196,7 @@ struct BatteryView:View {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind:WidgetSnapshot.kind,provider:BatteryProvider()) { BatteryView(entry:$0) }
             .configurationDisplayName("BudsBloom 电池")
-            .description("查看 Mac 与耳机电量，大号可控制 MK2 降噪和游戏模式。")
+            .description("查看 Mac 与耳机电量，大号根据耳机能力显示噪声控制和游戏模式。")
             .supportedFamilies([.systemSmall,.systemMedium,.systemLarge])
     }
 }
