@@ -1,6 +1,6 @@
-# BudsBloom 0.1.0
+# BudsBloom 0.1.1
 
-本地开发分支 `budsbloom/rose-sonoma` 基于 HeyBuds 的 `44f8763`。应用标识为 `local.budsbloom.app`。沿用 HeyBuds 图标和原生面板，保留其许可证、版权和第三方声明。原版 Sparkle 更新已停用。原版 GitHub 链接和赞助入口仍指向 HeyBuds 上游。
+本地开发分支 `budsbloom/rose-sonoma` 基于 HeyBuds 的 `44f8763`。应用标识为 `local.budsbloom.app`。沿用 HeyBuds 图标和原生面板，保留其许可证、版权和第三方声明。原版 Sparkle 更新已停用。应用内 GitHub 和反馈入口指向 [BudsBloom](https://github.com/luohhua/BudsBloom)。
 
 ## 使用
 
@@ -25,4 +25,22 @@ bash scripts/bloom.sh test
 - 使用 macOS 14.0 部署目标，Swift 6.1 和 macOS 15.5 SDK 本地构建。Sonoma 使用材质和标准按钮。使用支持新版 API 的工具链构建后可在 macOS 26 上启用相应玻璃控件。
 - 保留 284 条目录记录，新增 MK2。只匹配规范化后的 ROSE BudsFeel MK2 和 BudsFeel MK2，并验证厂商服务 UUID。其他同服务型号不可直接写入。
 - RoseProtocol.swift 根据 HyperRose 的 MK2 协议和已验证的 79 字节状态样本实现。RoseSession.swift 连接现有 RFCOMMTransport 和 ControlChannel，区分确认与状态，按序列号匹配查询，处理电量与模式推送。
-- macOS 15.8.2 Apple Silicon 已验证自动发现、连接、状态读取与面板显示。尚未验证 Sonoma 实机、Intel、真机写入、休眠恢复及全部其他品牌。构建采用本地临时签名，未公证。
+- macOS 15.8.2 Apple Silicon 已验证自动发现、连接、状态读取与面板显示。尚未验证 Sonoma 实机、Intel、游戏模式写入、休眠恢复及全部其他品牌。构建采用本地临时签名，未公证。
+
+## MK2 噪声模式回读
+
+一次真机往返测试中，降噪切换到通透时，确认帧在 25.8 ms 到达，首次读到通透为 2187.1 ms。恢复降噪时分别为 36.8 ms 和 3845.7 ms。这是轮询观察到的结果，无法代表声学切换瞬间。0.1.1 只发送一次设置命令，最多分七次查询，查询间累计等待 5.4 秒，另加通信耗时。首次匹配即结束。游戏模式仍使用原时序。
+
+## 0.2.1 电池小组件测试版
+
+右键桌面，选择「编辑小组件」，搜索 BudsBloom。小号按设备数量排列，中号并排显示，大号按设备分行。未连接时仅显示 Mac 电量。连接时请保持主程序运行。时钟代表当前主程序会话内同一设备最近一次有效的充电盒读数，最多保留一小时。横线表示未知。
+
+主程序在 127.0.0.1:49176 提供单向电量快照，其他本机进程也可以读取。快照不含设备地址或昵称。组件仅连接该本机地址，不控制耳机。电量变化时请求刷新，另请求约每 15 分钟刷新，实际时间由 WidgetKit 调度。退出主程序后组件下次刷新回到 Mac 视图。
+
+用 bash scripts/build.sh 构建含三种尺寸的完整应用。仅修改组件时可在完整构建后执行 bash scripts/bloom.sh widget。scripts/WidgetCheck.swift 与 Sources/HeyBuds/WidgetSnapshot.swift 共同编译可测试缓存隔离、过期和数据编码。
+
+## 0.3.0 大号组件
+
+仅连接已识别且控制通道就绪的 MK2 时，大号显示四档噪声控制、游戏开关、刷新与打开入口。其他设备沿用电量布局。小号与中号不变。操作使用 WidgetKit Link 唤起主程序，可能激活应用。无法识别为系统组件的写请求需要用户确认。重新连接后旧链接失效，等系统刷新后操作。菜单栏和组件共用同一控制会话，状态以回读为准。
+
+本机回环通道仅发送电量与模式快照，包含随机会话标识，不接受指令。本机其他进程能读取快照，会话标识用于排除过期请求，不是访问凭证。仅刷新操作通过实机链接测试，模式按钮还需在桌面大号组件实际点击验证。

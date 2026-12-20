@@ -28,7 +28,10 @@ import HeyBudsProtocol
     private func apply(_ report:RoseReport) {
         if let levels=report.levels {
             for (slot,value) in zip([BatterySlot.left,.right,.enclosure],levels) {
-                state.batteries[slot] = value<=100 ? BatteryReading(percent:Int(value)) : nil
+                // MK2 in-case capture: 4F C9 33. Bit 7 marks charging, FF is absent.
+                let percent = Int(value & 0x7F)
+                state.batteries[slot] = value != 0xFF && percent <= 100
+                    ? BatteryReading(percent:percent, charging:value & 0x80 != 0) : nil
             }
             state.observedQueries.insert(Command.battery)
         }
@@ -98,13 +101,13 @@ import HeyBudsProtocol
     }
     func setNoise(_ mode:NoiseMode) async throws -> WriteOutcome {
         guard canWrite(Command.setNoise) else { throw ProtocolError.unsupported }
-        return try await write({ try RoseMK2.noise($0,mode) },matches:{ $0.noise==mode })
+        return try await write(noise:true, { try RoseMK2.noise($0,mode) },matches:{ $0.noise==mode })
     }
     func setFeature(_ feature:FeatureDefinition,enabled:Bool) async throws -> WriteOutcome {
         guard feature==FeatureDefinition("game",6),canWrite(Command.setSwitch) else { throw ProtocolError.unsupported }
         return try await write({ RoseMK2.game($0,enabled) },matches:{ $0.game==enabled })
     }
-    private func write(_ build:(UInt8)throws->Data,matches:(RoseReport)->Bool) async throws -> WriteOutcome {
+    private func write(noise:Bool=false, _ build:(UInt8)throws->Data,matches:(RoseReport)->Bool) async throws -> WriteOutcome {
         let token=generation
         try await operations.acquire(); defer { operations.release() }
         guard ready,token==generation else { throw ProtocolError.disconnected }
@@ -112,8 +115,11 @@ import HeyBudsProtocol
         seq &+= 1
         try await channel.send(bytes)
         // An ACK only confirms receipt. Only fresh status can confirm a change.
-        for _ in 0..<2 {
-            try await Task.sleep(for:.milliseconds(180))
+        // MK2 acknowledged in <40 ms, but reported the previous ANC mode for
+        // 2–4 seconds. Poll status only, never retransmit the mode command.
+        let delays = noise ? [800,700,600,650,800,850,1000] : [180,180]
+        for delay in delays {
+            try await Task.sleep(for:.milliseconds(delay))
             guard token==generation else { throw ProtocolError.disconnected }
             if matches(try await read()) { return .confirmed }
         }

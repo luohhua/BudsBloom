@@ -41,9 +41,14 @@ struct BatteryDisplay: Equatable {
     }
 
     let items: [Item]
+    var previousCase: WidgetSnapshot.Cell?
     var hasEarbudReading: Bool { items.contains { $0.id != .enclosure && $0.reading != nil } }
     var menuText: String { items.compactMap { $0.reading.map { "\($0.percent)%" } }.joined(separator:" ") }
-    var nextExpiry: Date? { items.compactMap { $0.reading?.updatedAt }.min()?.addingTimeInterval(BatteryReading.displayLifetime) }
+    var nextExpiry: Date? {
+        let live=items.compactMap { $0.reading?.updatedAt }.min()?.addingTimeInterval(BatteryReading.displayLifetime)
+        let history=previousCase?.historical?.addingTimeInterval(WidgetSnapshot.historyLifetime)
+        return [live,history].compactMap { $0 }.min()
+    }
 
     init(model: DeviceModel?, state: DeviceState = DeviceState(), now: Date = Date()) {
         func item(_ part: Part, _ reading: BatteryReading?, placement: UInt8? = nil) -> Item {
@@ -101,7 +106,7 @@ struct BatteryRow: View {
         let items = compact ? display.compactItems : display.items
         HStack(alignment:.top,spacing:8) {
             ForEach(items) { item in
-                BatteryCell(item:item,threshold:threshold,compact:compact)
+                BatteryCell(item:item,threshold:threshold,compact:compact,history:item.id == .enclosure ? display.previousCase : nil)
                     .frame(width:compact ? 88 : nil)
                     .transition(.opacity)
             }
@@ -114,17 +119,18 @@ private struct BatteryCell: View {
     let item: BatteryDisplay.Item
     let threshold: Int
     let compact: Bool
+    let history: WidgetSnapshot.Cell?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var appeared = false
 
     private var tint: Color {
-        guard let reading = item.reading else { return .clear }
+        guard let reading = item.reading else { return history == nil ? .clear : .secondary }
         if reading.charging { return .green }
         if reading.percent <= threshold { return reading.percent <= 10 ? .red : .orange }
         return .accentColor
     }
     var body: some View {
-        let percent = item.reading?.percent
+        let percent = item.reading?.percent ?? history?.percent
         let size: CGFloat = compact ? 44 : 54
         let stroke: CGFloat = compact ? 2.5 : 3
         let fraction = CGFloat(percent ?? 0) / 100
@@ -146,6 +152,7 @@ private struct BatteryCell: View {
                 }.foregroundStyle(percent == nil ? .secondary : .primary)
             }.frame(width:size,height:size)
             HStack(spacing:3) {
+                if history != nil { Image(systemName:"clock").font(.system(size:9)) }
                 if item.reading?.charging == true {
                     Image(systemName:"bolt.fill").font(.system(size:9)).foregroundStyle(.green)
                 }
@@ -154,12 +161,13 @@ private struct BatteryCell: View {
                     .contentTransition(reduceMotion ? .identity : .numericText(value:Double(percent ?? 0)))
             }.frame(height:compact ? 18 : 20)
                 .animation(reduceMotion ? nil : .easeOut(duration:0.2),value:percent)
-            Text(item.caption).font(.system(size:10)).foregroundStyle(.secondary)
+            Text(history == nil ? item.caption : L("盒·上次","Case · last")).font(.system(size:10)).foregroundStyle(.secondary)
                 .lineLimit(1).frame(height:14)
         }.frame(maxWidth:.infinity)
             .accessibilityElement(children:.ignore)
             .accessibilityLabel(item.id.name)
-            .accessibilityValue(item.value + (item.placement.map { L("，",", ") + $0 } ?? ""))
+            .help(history?.historical.map { L("上次读取 ","Last read ") + $0.formatted(date:.omitted,time:.shortened) } ?? item.value)
+            .accessibilityValue(history?.percent.map { L("上次读取 ","Last read ") + String($0) + "%" } ?? (item.value + (item.placement.map { L("，",", ") + $0 } ?? "")))
     }
 }
 private func wearLabel(_ value:UInt8,t500:Bool) -> String? {

@@ -31,6 +31,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
     var notice:String?
     var noiseControlHint:String?
     enum Operation: Equatable { case write, refresh, noise(NoiseMode) }
+    @ObservationIgnored private var widgetOperationFailed=false
     private(set) var operation: Operation?
     var operationBusy: Bool { operation != nil }
     var pendingNoise: NoiseMode? {
@@ -77,6 +78,8 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
     var launchAtLogin=false
     @ObservationIgnored private(set) var session:DeviceSession?
     @ObservationIgnored private var batteryExpiryTask: Task<Void,Never>?
+    @ObservationIgnored var onBatterySnapshot: ((String?, BatteryDisplay) -> Void)?
+    @ObservationIgnored private var caseHistory = CaseHistory()
     private(set) var batteryDisplay = BatteryDisplay(model:nil)
     @ObservationIgnored private var connectTask:Task<Void,Never>?
     @ObservationIgnored private var operationTask:Task<Void,Never>?
@@ -454,7 +457,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
                     s.onDiagnostic = { [weak self] line in self?.recordDiagnostic(line) }
                     try await s.open()
                     guard !Task.isCancelled, self.connectionToken == token else { s.close(); return }
-                    self.cancelRetry();self.phase="ready"; self.retry=0; self.revision += 1
+                    self.cancelRetry();self.widgetOperationFailed=false; self.phase="ready"; self.retry=0; self.revision += 1
                     self.updateBatteries()
                     self.updateConnectionPresence()
                     await s.initialize()
@@ -652,10 +655,17 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
                      _ action:@escaping (DeviceSession) async throws -> WriteOutcome?) {
         guard !operationBusy, ready, let session else { return }
         let token=UUID();operationToken=token
+        widgetOperationFailed=false
         operation=kind; error=nil; notice=nil; noiseControlHint=nil
+        onBatterySnapshot?(selectedID,batteryDisplay)
         operationTask=Task { [weak self,weak session] in
             guard let self else { return }
-            defer { if self.operationToken == token { self.operation=nil;self.operationTask=nil } }
+            defer {
+                if self.operationToken == token {
+                    self.operation=nil;self.operationTask=nil
+                    self.onBatterySnapshot?(self.ready ? self.selectedID : nil,self.batteryDisplay)
+                }
+            }
             guard let session,!Task.isCancelled,self.operationToken == token,self.session === session else { return }
             do {
                 guard let result=try await action(session) else { return }
@@ -670,8 +680,11 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
             } catch is CancellationError { }
             catch {
                 guard self.session === session,self.operationToken == token,!Task.isCancelled else { return }
+                self.widgetOperationFailed=true
                 verification?(false)
-                if case .noise = kind, let hint=self.noiseWearHint(for:error) {
+                if case .noise = kind, session.model?.family == .rose, case ProtocolError.readbackMismatch = error {
+                    self.noiseControlHint=L("耳机仍报告其他模式，请稍后刷新。","The earbuds still report a different mode. Refresh shortly.")
+                } else if case .noise = kind, let hint=self.noiseWearHint(for:error) {
                     self.noiseControlHint=hint
                 } else {
                     self.error=L("操作未确认：","Operation unconfirmed: ")+error.localizedDescription
@@ -701,7 +714,14 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
     }
     // Recheck the earliest expiration without polling or asking the device for data.
     @discardableResult private func updateBatteries() -> Bool {
-        let display = BatteryDisplay(model:model,state:ready ? state : DeviceState())
+        var display = BatteryDisplay(model:model,state:ready ? state : DeviceState())
+        if ready, model?.family == .rose, let device=selectedID {
+            let r=display.items.first { $0.id == .enclosure }?.reading
+            let cell=caseHistory.cell(device:device,value:r?.percent,charging:r?.charging ?? false,
+                                      measured:r?.updatedAt,now:.now)
+            if cell.historical != nil { display.previousCase=cell }
+        }
+        onBatterySnapshot?(ready ? selectedID : nil, display)
         let previous = batteryDisplay
         guard display != previous else { return false }
         batteryDisplay = display
@@ -767,5 +787,30 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
             "note":"Read-only observation; no listening, phone synchronization or sleep/wake certification."]
         if error != nil { value["error"]="See the error message in BudsBloom." }
         return value
+    }
+}
+
+extension AppModel {
+    var widgetControls:WidgetSnapshot.Controls? {
+        guard ready, model?.id == RoseMK2.id, let session else { return nil }
+        let noise = session.canWrite(Command.setNoise,reading:Command.noise) ? state.noise?.rawValue : nil
+        let game = session.gameFeature.flatMap { session.canSetFeature($0) ? state.switches[$0.switchID] : nil }
+        return .init(session:sessionID,noise:noise,game:game,busy:operationBusy,
+                     failed:widgetOperationFailed)
+    }
+
+    func handleWidgetAction(_ url:URL) {
+        guard let controls=widgetControls,!controls.busy,
+              let action=WidgetSnapshot.Action.parse(url,for:controls.session) else { return }
+        switch action {
+        case .refresh: performRefresh()
+        case .gameOn,.gameOff:
+            let target=action == .gameOn
+            guard controls.game == !target,let feature=session?.gameFeature else { return }
+            perform { try await $0.setFeature(feature,enabled:target) }
+        default:
+            guard controls.noise != nil,let mode=NoiseMode(rawValue:action.rawValue) else { return }
+            selectNoise(mode)
+        }
     }
 }

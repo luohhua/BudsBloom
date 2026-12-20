@@ -13,6 +13,7 @@ import HeyBudsBluetooth
     private var model:AppModel!
     private var statusItem:NSStatusItem!
     private let popover=NSPopover()
+    private let batteryPublisher=WidgetPublisher()
     private var eventMonitor:Any?
     private var localMonitor:Any?
     private var observers:[NSObjectProtocol]=[]
@@ -59,7 +60,7 @@ import HeyBudsBluetooth
         AppIdentity.migrateLegacyPreferences()
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
         if let button=statusItem.button { configureStatusButton(button,connected:false) }
-        showWhenReady=CommandLine.arguments.contains("--show")
+        showWhenReady=showWhenReady || CommandLine.arguments.contains("--show")
         launchTask=Task { [weak self] in
             do {
                 let catalog=try await Task.detached(priority:.userInitiated) { try ModelCatalog() }.value
@@ -85,6 +86,8 @@ import HeyBudsBluetooth
     }
     private func finishLaunching(catalog:ModelCatalog) {
         model=AppModel(catalog:catalog)
+        batteryPublisher.start()
+        model.onBatterySnapshot = { [weak self] device, display in self?.batteryPublisher.publish(device:device,display:display,controls:self?.model?.widgetControls) }
         model.onStatusChange = { [weak self] in self?.updateStatus() }
         model.onDeviceConnected = { [weak self] device in self?.announce(device,disconnected:false) }
         model.onDeviceDisconnected = { [weak self] device in self?.announce(device,disconnected:true) }
@@ -254,6 +257,36 @@ import HeyBudsBluetooth
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }; localMonitor=nil
         model.interactive=false; explicitAccess=false; updateStatus()
     }
+    func application(_ application:NSApplication, open urls:[URL]) {
+        guard urls.count==1,let url=urls.first else { return }
+        if url==WidgetSnapshot.panel { showPanel(); return }
+        guard let model,let controls=model.widgetControls,!controls.busy,
+              let action=WidgetSnapshot.Action.parse(url,for:controls.session) else {
+            batteryPublisher.reload()
+            return
+        }
+        // Widget links are scoped to the current connection. Treat non-system
+        // callers as untrusted even if they have read the local status feed.
+        if action != .refresh && !isSystemWidgetSender {
+            let alert=NSAlert()
+            alert.messageText="BudsBloom · ROSE BudsFeel MK2"
+            let titles:[WidgetSnapshot.Action:String]=[.anc:"降噪",.off:"关闭降噪",.transparency:"通透",.windNoise:"抗风噪",.gameOn:"开启游戏模式",.gameOff:"关闭游戏模式"]
+            alert.informativeText="确认操作「" + (titles[action] ?? "") + "」？"
+            alert.addButton(withTitle:"取消")
+            alert.addButton(withTitle:"确认")
+            guard alert.runModal() == .alertSecondButtonReturn else { return }
+        }
+        model.handleWidgetAction(url)
+        batteryPublisher.reload()
+    }
+    private var isSystemWidgetSender:Bool {
+        guard let event=NSAppleEventManager.shared().currentAppleEvent,
+              let pid=event.attributeDescriptor(forKeyword:AEKeyword(keySenderPIDAttr))?.int32Value,
+              let sender=NSRunningApplication(processIdentifier:pid),
+              let path=sender.executableURL?.resolvingSymlinksInPath().path,
+              path.hasPrefix("/System/Library/") else { return false }
+        return ["NotificationCenter","WidgetKit","WidgetConfigurationExtension","Dock","chronod","WidgetRenderer"].contains(sender.executableURL?.lastPathComponent ?? "")
+    }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows:Bool) -> Bool {
         showPanel(); return false
     }
@@ -287,6 +320,7 @@ import HeyBudsBluetooth
         launchTask?.cancel()
         connectionToast.dismiss(animated:false,notify:false)
         model?.stop()
+        batteryPublisher.stop()
         for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
     }
     nonisolated func userNotificationCenter(_ center:UNUserNotificationCenter,willPresent notification:UNNotification,withCompletionHandler completionHandler:@escaping (UNNotificationPresentationOptions) -> Void) {

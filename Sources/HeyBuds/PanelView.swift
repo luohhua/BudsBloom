@@ -651,7 +651,7 @@ struct PanelView: View {
             if let warning=app.overrideWarning {
                 Text(warning).font(.caption).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
             }
-            UpdatesSection(app:app)
+            AboutSection()
         }
     }
     private func settingsGroup<Content:View>(_ title:String,@ViewBuilder content:() -> Content) -> some View {
@@ -821,24 +821,15 @@ struct SettingsActionRow:View {
     }
 }
 
-struct UpdatesSection:View {
-    @Bindable var app:AppModel
-    @ViewState private var showingDonation=false
+private struct AboutSection:View {
     var body:some View {
         VStack(alignment:.leading,spacing:6) {
             Text(L("关于","About")).font(.system(size:11,weight:.semibold)).foregroundStyle(.secondary).padding(.horizontal,12)
-            VStack(spacing:8) {
-                HStack { Text("BudsBloom"); Spacer(); Text(AppIdentity.version).foregroundStyle(.secondary) }.card(verticalPadding:6)
-                Button { showingDonation=true } label: {
-                    HStack(spacing:8) {
-                        Image(systemName:"cup.and.saucer").frame(width:18)
-                        Text(L("请作者喝杯咖啡","Buy the developer a coffee"))
-                        Spacer(minLength:0)
-                        Image(systemName:"chevron.right").font(.system(size:11,weight:.medium)).foregroundStyle(.secondary)
-                    }.frame(minHeight:30).contentShape(Rectangle())
-                }.buttonStyle(.plain).card(verticalPadding:6)
-                    .popover(isPresented:$showingDonation,arrowEdge:.bottom) { DonationView() }
-            }
+            HStack {
+                Text(AppIdentity.name)
+                Spacer()
+                Text(AppIdentity.version).foregroundStyle(.secondary)
+            }.card(verticalPadding:6)
         }
     }
 }
@@ -866,7 +857,7 @@ struct SettingsFooter:View {
             }
             Button { NSWorkspace.shared.open(AppIdentity.projectURL) } label: {
                 Image(nsImage:Self.githubImage).resizable().scaledToFit().frame(width:16,height:16).frame(width:24,height:28)
-            }.help(L("GitHub 项目","GitHub project")).accessibilityLabel(L("在 GitHub 查看 HeyBuds","View HeyBuds on GitHub"))
+            }.help(L("GitHub 项目","GitHub project")).accessibilityLabel(L("在 GitHub 查看 BudsBloom","View BudsBloom on GitHub"))
             Button { app.exportDiagnostics() } label: {
                 Image(systemName:"stethoscope").font(.system(size:13)).frame(width:24,height:28)
             }.help(L("导出诊断…","Export diagnostics…")).accessibilityLabel(L("导出诊断","Export diagnostics"))
@@ -894,50 +885,6 @@ private struct LicenseInfo:View {
         let url=local.flatMap { FileManager.default.fileExists(atPath:$0.path) ? $0 : nil }
             ?? AppIdentity.projectURL.appendingPathComponent("blob/main/"+name)
         NSWorkspace.shared.open(url)
-    }
-}
-
-struct DonationView:View {
-    @ViewState private var selection:DonationOption
-    private static let codes:[URL:CGImage]=Dictionary(uniqueKeysWithValues:DonationOption.options.compactMap { option in
-        option.makeQRCode().map { (option.codeURL,$0) }
-    })
-    init(selection:DonationOption=DonationOption.options[1]) {
-        _selection=State(initialValue:selection)
-    }
-    var body:some View {
-        VStack(spacing:12) {
-            Text(L("请作者喝杯咖啡","Buy the developer a coffee")).font(.headline)
-                .frame(maxWidth:.infinity,alignment:.leading)
-            HStack(spacing:5) {
-                ForEach(DonationOption.options) { option in
-                    Button { selection=option } label: {
-                        Text(option.label).font(.system(size:12,weight:.medium)).monospacedDigit()
-                            .fixedSize().frame(maxWidth:.infinity,minHeight:28).padding(.horizontal,5)
-                    }.buttonStyle(.plain)
-                        .background(selection == option ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08),in:RoundedRectangle(cornerRadius:8))
-                        .overlay(RoundedRectangle(cornerRadius:8).strokeBorder(selection == option ? Color.accentColor : .clear,lineWidth:1))
-                        .accessibilityAddTraits(selection == option ? [.isSelected] : [])
-                }
-            }
-            if let image=Self.codes[selection.codeURL] {
-                Image(image,scale:1,label:Text(L("支付宝收款码，","Alipay payment QR code, ")+selection.label))
-                    .interpolation(.none).resizable().scaledToFit()
-                    .frame(width:222,height:222).background(.white)
-            } else {
-                ContentUnavailableView(L("收款码暂不可用","Payment code unavailable"),systemImage:"qrcode")
-                    .frame(height:222)
-            }
-            VStack(spacing:4) {
-                Text(selection.label).font(.system(size:16,weight:.semibold)).monospacedDigit()
-                Text(L("请使用支付宝扫一扫","Scan with the Alipay app"))
-                    .font(.callout).foregroundStyle(.secondary)
-                if selection.amount == nil {
-                    Text(L("扫码后输入想支持的金额","Enter your preferred amount after scanning"))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }.padding(16).frame(width:300)
     }
 }
 

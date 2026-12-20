@@ -177,7 +177,7 @@ private func audioFixture(_ id: String = "selected", address: String? = String(r
         let draft = try #require(DeviceFeedback(model: "测试 Buds 3+", outcome: outcome))
         let url = try #require(URLComponents(url: draft.url, resolvingAgainstBaseURL: false))
         #expect(url.scheme == "https" && url.host == "github.com")
-        #expect(url.path == "/abaichuan1017/HeyBuds/issues/new")
+        #expect(url.path == "/luohhua/BudsBloom/issues/new")
         #expect(url.queryItems == [.init(name: "title", value: draft.title), .init(name: "body", value: draft.body)])
         #expect(draft.title == "[Device] 测试 Buds 3+")
         #expect(url.percentEncodedQuery?.contains("%2B") == true)

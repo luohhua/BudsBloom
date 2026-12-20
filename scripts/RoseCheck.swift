@@ -11,12 +11,19 @@ func hex(_ string:String) -> Data { Data(string.split(separator:" ").map { UInt8
     func open() async throws {}
     func close() {}
     var ignoreWrites=false
+    var pendingMode:UInt8?
+    var staleQueries=0
     func send(_ bytes:Data) async throws {
         if bytes[2]==2 {
             guard !ignoreWrites else { return }
-            status[bytes[3]==9 ? 32:45]=bytes[4]
+            if bytes[3]==9 { pendingMode=bytes[4] }
+            else { status[45]=bytes[4] }
         } else {
             precondition(bytes==RoseMK2.query(bytes[1]))
+            if let mode=pendingMode {
+                if staleQueries>0 { staleQueries-=1 }
+                else { status[32]=mode; pendingMode=nil }
+            }
             status[1]=bytes[1]
             status[77]=status.prefix(77).reduce(0,&+)
             onEvent?(.data(status.prefix(14)))
@@ -43,6 +50,14 @@ func hex(_ string:String) -> Data { Data(string.split(separator:" ").map { UInt8
         let sim=DeviceSession(transport:replay,name:name,catalog:catalog)
         try await sim.open()
         precondition(sim.ready && sim.state.batteries[.left]?.percent==95 && sim.state.batteries[.right]?.percent==99 && sim.state.batteries[.enclosure]==nil)
+        replay.status.replaceSubrange(35...37,with:hex("4f c9 33"))
+        await sim.refresh()
+        precondition(sim.state.batteries[.left]?.percent==79 && sim.state.batteries[.right]?.percent==73)
+        precondition(sim.state.batteries[.right]?.charging==true && sim.state.batteries[.enclosure]?.percent==51)
+        replay.status.replaceSubrange(35...37,with:hex("7f ff 33"))
+        await sim.refresh()
+        precondition(sim.state.batteries.count==1 && sim.state.batteries[.enclosure]?.percent==51)
+        replay.staleQueries=5
         for mode in [NoiseMode.anc,.off,.windNoise,.transparency] {
             _ = try await sim.setNoise(mode)
             precondition(sim.state.noise==mode)

@@ -41,7 +41,7 @@ public struct RoseReport {
         switch (key,bytes.count) {
         case (9,1): noise=RoseMK2.modes[bytes[0]]
         case (14,1) where bytes[0]<2: game=bytes[0]==1
-        case (12,3) where bytes.allSatisfy({ $0<=100 || $0==255 }): levels=bytes
+        case (12,3): levels=bytes // Decode each slot independently, including charging flags.
         default: break
         }
     }

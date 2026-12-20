@@ -10,16 +10,49 @@ BudsBloom 是一款 macOS 菜单栏耳机控制工具。连接 **ROSE BudsFeel M
 
 ## 当前版本
 
-**0.1.0 开发版** 基于 [HeyBuds](https://github.com/abaichuan1017/HeyBuds) 开发，加入了 MK2 的经典蓝牙 RFCOMM 协议，并将最低部署目标调整为 macOS Sonoma 14.0。
+**0.3.0** 基于 [HeyBuds](https://github.com/abaichuan1017/HeyBuds) 开发，加入了 MK2 的经典蓝牙 RFCOMM 协议，并将最低部署目标调整为 macOS Sonoma 14.0。
 
 | 功能 | 验证进度 |
 | --- | --- |
 | 自动识别、连接、读取左右耳电量和模式 | 已在 Apple Silicon、macOS 15.8.2 和 MK2 真机上验证 |
 | 充电盒电量 | 已支持解析。耳机未提供有效读数时显示横线 |
-| 关闭、降噪、通透、抗风噪及游戏开关 | 已通过模拟写入和回读测试，尚未在真机上切换验证 |
+| 关闭、降噪、通透、抗风噪及游戏开关 | 降噪与通透已在真机上往返切换，其余仅完成模拟测试 |
 | macOS 14、Intel Mac、休眠唤醒 | 尚未实机验证 |
 
 BudsBloom 保留了 [HeyBuds 原有设备目录](docs/SUPPORTED_DEVICES.md) 的 284 条记录，加入 MK2 后共 285 条。目录包含产品 ID、别名和系列匹配规则。其他品牌尚未逐款回归验证。
+
+## 桌面小组件
+
+<p>
+  <img src="docs/images/widget-small.png" width="164" alt="BudsBloom small">
+  <img src="docs/images/widget-medium.png" width="344" alt="BudsBloom medium">
+  <img src="docs/images/widget-large.png" width="344" alt="BudsBloom large">
+</p>
+
+上图依次为小、中、大号，使用组件的 SwiftUI 视图和示例读数渲染。未连接耳机时显示 Mac 电量。要读取 MK2 充电盒电量，请开盖放回一只耳机，另一只保持连接。上次盒电量最多保留一小时。MK2 就绪后，大号组件还能切换降噪、通透、抗风噪和游戏模式。点击可能唤起主程序，组件显示可能稍有延迟。
+
+## 安装与注册小组件
+
+[下载 DMG](https://github.com/luohhua/BudsBloom/releases)，适用于 Apple Silicon 和 macOS 14 以上（含 14）。**小组件仍为实验功能。** 目前仅在一台 macOS 15.8.2 的 Mac 上验证注册成功，未使用 Apple 开发者账号。程序没有绑定这台电脑，其他 Mac 尚未验证。安装包采用临时签名，未经 Apple 公证，系统可能拦截下载的应用或扩展。遇到拦截可从可信源码在本机构建。
+
+1. 退出旧版，将 DMG 里的 BudsBloom.app 拖到「应用程序」，推出磁盘映像。源码构建后，将访达中选中的应用复制到「应用程序」。
+2. 从「应用程序」启动一次，允许蓝牙访问。保持菜单栏主程序运行，才能同步耳机状态。
+3. 右键点击桌面，选择「编辑小组件」，搜索 BudsBloom，找到 **BudsBloom 电池**，选择小、中或大号添加。
+
+**搜索不到时**，先在终端查看扩展注册记录，核对路径是否指向「应用程序」中的当前版本。
+
+```sh
+pluginkit -m -v -p com.apple.widgetkit-extension -i local.budsbloom.app.battery
+```
+
+如果没有输出或路径指向旧版本，执行以下命令请求注册并复查。
+
+```sh
+pluginkit -a "/Applications/BudsBloom.app/Contents/PlugIns/BudsBloomBattery.appex"
+pluginkit -m -v -p com.apple.widgetkit-extension -i local.budsbloom.app.battery
+```
+
+重新打开小组件图库。旧组件显示异常时，移除后重新添加。查到注册记录也不保证图库一定显示。主程序通过本机只读接口 127.0.0.1:49176 共享电量和控制状态，同一台 Mac 上的其他进程也能读取。
 
 ## 从源码构建
 
@@ -29,7 +62,7 @@ BudsBloom 保留了 [HeyBuds 原有设备目录](docs/SUPPORTED_DEVICES.md) 的 
 git clone https://github.com/luohhua/BudsBloom.git
 cd BudsBloom
 bash scripts/build.sh
-open .build/bloom/BudsBloom.app
+open -R .build/bloom/BudsBloom.app
 ```
 
 构建产物使用本地临时签名，未经 Apple 公证。此分支停用了上游自动更新。更新时在仓库内执行 `git pull --ff-only`，然后重新构建。
@@ -58,4 +91,4 @@ bash scripts/bloom.sh test --live
 
 ## 来源与许可
 
-感谢 HeyBuds 提供原生界面和多品牌通信框架，感谢 HyperRose 的 MK2 协议研究。BudsBloom 沿用 HeyBuds 图标和部分上游链接。组合发行适用 GPL 第 3 版，详见 [LICENSE](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
+感谢 HeyBuds 提供原生界面和多品牌通信框架，感谢 HyperRose 的 MK2 协议研究。BudsBloom 沿用 HeyBuds 图标。组合发行适用 GPL 第 3 版，详见 [LICENSE](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。

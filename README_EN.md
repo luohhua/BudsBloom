@@ -10,16 +10,49 @@ BudsBloom is a macOS menu bar app for Bluetooth headphones. Connect your **ROSE 
 
 ## Current status
 
-**0.1.0 development build** is a fork of [HeyBuds](https://github.com/abaichuan1017/HeyBuds) with a Bluetooth Classic RFCOMM driver for the MK2 and a deployment target of macOS Sonoma 14.0.
+**BudsBloom 0.3.0** is a fork of [HeyBuds](https://github.com/abaichuan1017/HeyBuds) with a Bluetooth Classic RFCOMM driver for the MK2 and a deployment target of macOS Sonoma 14.0.
 
 | Feature | Verification |
 | --- | --- |
 | Discovery, connection, earbud battery levels and mode readback | Verified on an MK2 and an Apple silicon Mac running macOS 15.8.2 |
 | Charging case battery | The parser supports it. A dash means the case did not report a valid level |
-| Off, ANC, transparency, wind reduction and game mode | Simulated writes and readback passed. Hardware writes still need verification |
+| Off, ANC, transparency, wind reduction and game mode | ANC and transparency were switched in both directions on hardware. Other controls were tested in simulation only |
 | macOS 14, Intel Macs and sleep recovery | Awaiting hardware testing |
 
 BudsBloom retains the 284 entries in the [original HeyBuds catalog](docs/SUPPORTED_DEVICES.md). The MK2 brings the total to 285. Entries include product IDs, aliases and series rules. Other brands have not been individually retested in this fork.
+
+## Desktop widgets
+
+<p>
+  <img src="docs/images/widget-small.png" width="164" alt="BudsBloom small">
+  <img src="docs/images/widget-medium.png" width="344" alt="BudsBloom medium">
+  <img src="docs/images/widget-large.png" width="344" alt="BudsBloom large">
+</p>
+
+Small, medium and large previews rendered from the SwiftUI views with sample readings. Without headphones, the widget shows the Mac battery. For an MK2 case reading, open the lid and dock one earbud while keeping the other connected. The last reading may remain for up to an hour. The large widget also offers noise and game controls when the MK2 is ready. Clicking may activate BudsBloom. Widget updates can lag.
+
+## Install and register
+
+[Download the DMG](https://github.com/luohhua/BudsBloom/releases) for Apple silicon and macOS 14+. **Experimental widget support.** Registration worked on one Mac running macOS 15.8.2 without a developer account. There is no device lock. Other Macs remain unverified. The app is ad hoc signed and not notarized. macOS may block the download or extension. If blocked, build locally from trusted source.
+
+1. Quit any previous copy. Drag BudsBloom.app to Applications and eject the DMG. For local builds, copy the app revealed in Finder to Applications.
+2. Launch from Applications, grant Bluetooth access and keep the menu bar app running for earbud updates.
+3. Right-click the desktop, choose Edit Widgets, search for BudsBloom and add **BudsBloom 电池** in your preferred size.
+
+If missing, check the registered extension and its path in Terminal.
+
+```sh
+pluginkit -m -v -p com.apple.widgetkit-extension -i local.budsbloom.app.battery
+```
+
+If missing or pointing to an old copy, request registration and check again.
+
+```sh
+pluginkit -a "/Applications/BudsBloom.app/Contents/PlugIns/BudsBloomBattery.appex"
+pluginkit -m -v -p com.apple.widgetkit-extension -i local.budsbloom.app.battery
+```
+
+Reopen the gallery or remove and re-add a stale widget. Registration alone does not guarantee gallery visibility. The app shares battery and control status via a read-only loopback endpoint on 127.0.0.1:49176 accessible to other local processes.
 
 ## Build from source
 
@@ -29,7 +62,7 @@ Install Git, the Swift compiler and a macOS SDK. The tested combination is Swift
 git clone https://github.com/luohhua/BudsBloom.git
 cd BudsBloom
 bash scripts/build.sh
-open .build/bloom/BudsBloom.app
+open -R .build/bloom/BudsBloom.app
 ```
 
 The local build is ad hoc signed and has not been notarized by Apple. Upstream automatic updates are disabled. To update, run `git pull --ff-only` in the repository and rebuild.
@@ -58,4 +91,4 @@ bash scripts/bloom.sh test --live
 
 ## Credits and license
 
-Thanks to HeyBuds for the native interface and multi-brand Bluetooth framework, and to HyperRose for its MK2 protocol research. BudsBloom retains the HeyBuds icon and some upstream links. The combined distribution is subject to GPL version 3. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Thanks to HeyBuds for the native interface and multi-brand Bluetooth framework, and to HyperRose for its MK2 protocol research. BudsBloom retains the HeyBuds icon. The combined distribution is subject to GPL version 3. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -14,7 +14,7 @@ compile() {
  swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -sdk "$SDKROOT" -module-cache-path "$B/cache" -package-name HeyBuds -I "$B" -whole-module-optimization "$@"
 }
 for name in HeyBudsProtocol HeyBudsBluetooth; do
- if [[ "${1:-}" != app && "${1:-}" != quicktest ]]; then
+ if [[ "${1:-}" != app && "${1:-}" != quicktest && "${1:-}" != widget ]]; then
  compile -parse-as-library -emit-module -emit-module-path "$B/$name.swiftmodule" -emit-library -static -module-name "$name" Sources/$name/*.swift "$B/Resource.swift" -o "$B/lib$name.a"
  fi
 done
@@ -26,9 +26,18 @@ if [[ "${1:-}" == *test ]]; then
  "$B/check" "${2:-}"
  exit
 fi
+if [[ "${1:-}" != widget ]]; then
 compile "$PWD/scripts/make-icon.swift" -o "$B/make-icon"
 "$B/make-icon" "$B/BudsBloom.iconset"
 cp "$B/BudsBloom.icns" "$A/Resources/"
 compile ${BLOOM_FLAGS:-} -parse-as-library -module-name HeyBuds Sources/HeyBuds/*.swift "$B/Resource.swift" -L "$B" -lHeyBudsBluetooth -lHeyBudsProtocol -o "$A/MacOS/BudsBloom"
+fi
 cp scripts/Bloom.plist "$A/Info.plist"
+W="$A/PlugIns/BudsBloomBattery.appex"
+mkdir -p "$W/Contents/MacOS"
+cp scripts/BatteryWidget.plist "$W/Contents/Info.plist"
+compile -application-extension -Xlinker -e -Xlinker _NSExtensionMain -parse-as-library -module-name BudsBloomBattery Sources/HeyBuds/WidgetSnapshot.swift Sources/BudsBloomWidget/*.swift -o "$W/Contents/MacOS/BudsBloomBattery"
+codesign -s - --force --entitlements scripts/BatteryWidget.entitlements "$W"
 codesign -s - --force "$B/BudsBloom.app"
+codesign --verify --deep --strict "$B/BudsBloom.app"
+touch "$W" "$B/BudsBloom.app"
