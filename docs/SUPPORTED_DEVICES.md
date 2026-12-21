@@ -6,6 +6,11 @@ This list follows the current app catalog. Duplicate display names are merged an
 
 [返回首页 / Back to README](../README.md) · [兼容性说明 / Compatibility](COMPATIBILITY.md) · [新增 39 款的功能与限制 / Expansion scope](DESKTOP_EXPANSION.md)
 
+## ROSE / ROSESELSA
+
+- ROSE BudsFeel MK2
+- **ROSESELSA EARFREE i5**（实验性支持，未经真机验证 / Experimental, not tested on hardware）
+
 ## OPPO
 
 - OPPO Enco X4

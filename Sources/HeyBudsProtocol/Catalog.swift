@@ -192,6 +192,7 @@ public struct ModelCatalog: Sendable {
             }
         }
         imported.append(RoseMK2.model)
+        imported.append(RoseI5.model)
         models=imported
         overrideModelsByFamily = Dictionary(grouping: models.filter(Self.allowsOverride), by: \.family)
             .mapValues { $0.sorted { $0.name < $1.name } }

@@ -35,14 +35,62 @@ func hex(_ string:String) -> Data { Data(string.split(separator:" ").map { UInt8
     }
 }
 
+// Synthetic notifications, not captures from an i5.
+@MainActor final class I5Replay:EarbudTransport {
+    var onEvent:((TransportEvent)->Void)?
+    let label="BLE",serviceUUID:String?=RoseI5.service
+    var payloads:[RoseI5.Key:[UInt8]] = [
+        .battery:[0,0,81,72,0,1,255],.noise:[0,1,0,0],.game:[1],.eq:[0],.depth:[1],.transparency:[2]
+    ]
+    func open() async throws {}
+    func close() {}
+    func send(_ bytes:Data) async throws {
+        precondition(bytes.dropLast().reduce(0,&+) == bytes.last)
+        let key = RoseI5.Key(rawValue:UInt16(bytes[5]) << 8 | UInt16(bytes[6] & 127))!
+        if bytes[6] >= 128 {
+            payloads[key] = Array(bytes.dropFirst(9).dropLast())
+            return
+        }
+        let payload = payloads[key]!
+        var frame:[UInt8] = [9,255,0,0,1,bytes[5],bytes[6],UInt8(payload.count+10),0]
+        frame += payload
+        frame.append(frame.reduce(0,&+))
+        onEvent?(.data(Data(frame)))
+    }
+}
+
 @main struct RoseCheck {
     @MainActor static func main() async throws {
         let catalog=try ModelCatalog()
         let name="ROSE BudsFeel MK2"
         print("Catalog",catalog.models.count)
-        precondition(catalog.models.count==285 && catalog.family(name:name) == .rose)
+        precondition(catalog.models.count==286 && catalog.family(name:name) == .rose)
         precondition(catalog.family(name:"ROSE Ceramics U") != .rose)
         precondition(RoseMK2.query(0)==hex("ff 00 1e fa 01 07 08 09 0c 0d 0e 12 2a 2b 2c 2d 2e 2f 31 32 33 36 37 38 39 3a 3b 3c 3d 3f 45 46 49 e9 aa"))
+        let i5Name = "ROSESELSA EARFREE i5"
+        for alias in [i5Name,"ROSE EARFREE i5","EarFeel i5"] {
+            precondition(catalog.family(name:alias) == .rose && EarbudFamily.rose.transportKinds(for:alias) == ["BLE"])
+        }
+        precondition(!RoseI5.matches(i5Name+" Pro") && EarbudFamily.rose.transportKinds(for:name) == ["RFCOMM"])
+        let wind = try RoseI5.Key.noise.write(2)
+        let game = try RoseI5.Key.game.write(0)
+        precondition(wind == hex("08 EE 00 00 00 06 82 0E 00 00 00 01 00 8D"))
+        precondition(game == hex("08 EE 00 00 00 06 83 0B 00 00 8A"))
+        precondition(RoseI5.Report(hex("09 FF 00 00 01 06 03 0B 00 00 00")) == nil)
+        do { _ = try RoseI5.Key.eq.write(1); fatalError() } catch ProtocolError.unsupported {}
+        let i5 = DeviceSession(transport:I5Replay(),name:i5Name,catalog:catalog)
+        try await i5.open()
+        precondition(i5.ready && i5.model?.id == RoseI5.id && i5.state.noise == .off)
+        precondition(i5.state.batteries[.left]?.percent == 81 && i5.state.batteries[.right]?.charging == true && i5.state.batteries[.enclosure] == nil)
+        _ = try await i5.setNoise(.anc)
+        _ = try await i5.setI5Level(.depth,value:2)
+        _ = try await i5.setI5Level(.transparency,value:0)
+        _ = try await i5.setEQ(3)
+        _ = try await i5.setFeature(i5.gameFeature!,enabled:true)
+        precondition(i5.state.noise == .anc && i5.state.eq == 3 && i5.state.switches[6] == true)
+        precondition(i5.i5Level(.depth) == 2 && i5.i5Level(.transparency) == 0)
+        i5.close()
+        print("i5 simulated BLE checks passed")
         let replay=Replay()
         var decoder=RoseDecoder()
         var bad=replay.status

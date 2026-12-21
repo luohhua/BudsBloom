@@ -9,6 +9,7 @@ public struct BLEControlProfile:Sendable {
     public let write:String
     public let notify:String
     public let bmapSegmentation:Bool
+    public static let roseI5=BLEControlProfile(service:RoseI5.service,write:"7777",notify:"8888",bmapSegmentation:false)
     public static let oppo=BLEControlProfile(service:"0000079A-D102-11E1-9B23-00025B00A5A5",write:"0100079A-D102-11E1-9B23-00025B00A5A5",notify:"0200079A-D102-11E1-9B23-00025B00A5A5",bmapSegmentation:false)
     public static let jbl=BLEControlProfile(service:JBLProfile.service,write:JBLProfile.write,notify:JBLProfile.notify,bmapSegmentation:false)
     public static let xiaomi=BLEControlProfile(service:XiaomiProfile.bleService,write:XiaomiProfile.bleWrite,notify:XiaomiProfile.bleNotify,bmapSegmentation:false)
@@ -95,6 +96,7 @@ public struct BLEControlProfile:Sendable {
     private func matches(_ name:String?) -> Bool {
         guard let name else { return false }
         if name.caseInsensitiveCompare(targetName) == .orderedSame { return true }
+        if profile.service == RoseI5.service { return RoseI5.matches(targetName) && RoseI5.matches(name) }
         guard profile.service == JBLProfile.service,let target=JBLProfile.named(targetName),target.usesBLE else { return false }
         return JBLProfile.named(name) == target
     }

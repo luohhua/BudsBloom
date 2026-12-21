@@ -12,6 +12,7 @@ import HeyBudsProtocol
             throw ProtocolError.unsupported
         }
         if kind == "BLE" {
+            if family == .rose, RoseI5.matches(device.protocolName) { return BLETransport(name:device.name,profile:.roseI5) }
             if family == .oppo { return BLETransport(name:device.name) }
             if family == .bose,BoseProfile.named(device.protocolName)?.prefersBLE == true { return BLETransport(name:device.name,profile:.bose) }
             if family == .jbl,JBLProfile.named(device.protocolName)?.usesBLE == true { return BLETransport(name:device.name,profile:.jbl) }

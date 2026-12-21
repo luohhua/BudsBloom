@@ -27,6 +27,11 @@ public enum WriteOutcome: String, Sendable { case confirmed, sent }
     public private(set) var ready:Bool { get { additionalSession?.ready ?? brandSession?.ready ?? opoReady } set { opoReady=newValue } }
     private var brandSession:BrandSession?
     private var additionalSession:(any AdditionalSession)?
+    public func i5Level(_ key:RoseI5.Key) -> UInt8? { (additionalSession as? RoseI5Session)?.levels[key] }
+    public func setI5Level(_ key:RoseI5.Key, value:UInt8) async throws -> WriteOutcome {
+        guard let session=additionalSession as? RoseI5Session, key == .depth || key == .transparency else { throw ProtocolError.unsupported }
+        return try await session.write(key,value)
+    }
     public var roseReport:RoseReport? { (additionalSession as? RoseSession)?.latest }
     public func changeRoseGesture(key:UInt8, from old:UInt8, to action:UInt8) async throws -> WriteOutcome {
         guard let rose=additionalSession as? RoseSession else { throw ProtocolError.unsupported }
@@ -82,7 +87,9 @@ public enum WriteOutcome: String, Sendable { case confirmed, sent }
         case .nothing:additionalSession=NothingSession(transport:transport,name:name,catalog:catalog)
         case .soundcore:additionalSession=SoundcoreSession(transport:transport,name:name,catalog:catalog)
         case .sennheiser:additionalSession=SennheiserSession(transport:transport,name:name,catalog:catalog)
-        case .rose:additionalSession=RoseSession(transport:transport,name:name,catalog:catalog)
+        case .rose:
+            if RoseI5.matches(name) { additionalSession=RoseI5Session(transport:transport,name:name,catalog:catalog) }
+            else { additionalSession=RoseSession(transport:transport,name:name,catalog:catalog) }
         case .jbl:additionalSession=JBLSession(transport:transport,name:name,catalog:catalog)
         case .xiaomi:
             if let profile=XiaomiProfile.named(name) {

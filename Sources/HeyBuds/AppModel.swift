@@ -467,7 +467,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
                 } catch {
                     guard !Task.isCancelled, self.connectionToken == token else { return }
                     self.session?.close(); self.session=nil
-                    if family == .rose, case ProtocolError.timeout(_) = error {
+                    if family == .rose, RoseMK2.matches(candidate.protocolName), case ProtocolError.timeout(_) = error {
                         errors.append(L("MK2 未返回状态。请暂时断开手机等其他设备上的耳机连接后重试。","MK2 did not respond. Disconnect it from other devices and retry."))
                     } else { errors.append(AppModel.connectionFailureMessage(kind:kind,error:error)) }
                     if case let TransportFailure.rfcommStalled(status) = error {

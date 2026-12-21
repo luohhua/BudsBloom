@@ -176,6 +176,14 @@ struct PanelView: View {
             }
             if app.model?.noiseOptions.isEmpty == false { noiseCard }
             if app.model?.family == .rose, hasGameControls { gameControls.card() }
+            if app.ready, app.model?.id == RoseI5.id {
+                if canAdjustEQ { eqPicker.card() }
+                if app.state.noise == .anc {
+                    i5Picker(.depth,L("降噪深度","ANC depth"),[L("轻度","Light"),L("中度","Medium"),L("深度","Deep")])
+                } else if app.state.noise == .transparency {
+                    i5Picker(.transparency,L("通透模式","Transparency"),[L("舒适","Comfort"),L("人声","Voice"),L("标准","Standard")])
+                }
+            }
             if app.ready, app.model?.id == RoseMK2.id {
                 RoseLab(app:app).id(app.sessionID).card()
             }
@@ -315,6 +323,16 @@ struct PanelView: View {
             }
         }
         return app.notice
+    }
+    @ViewBuilder private func i5Picker(_ key:RoseI5.Key,_ title:String,_ names:[String]) -> some View {
+        if let current = app.session?.i5Level(key) {
+            Picker(title,selection:Binding(get:{Int(current)},set:{ index in
+                guard index != Int(current) else { return }
+                app.perform { try await $0.setI5Level(key,value:UInt8(index)) }
+            })) {
+                ForEach(names.indices,id:\.self) { Text(names[$0]).tag($0) }
+            }.card()
+        }
     }
     @ViewBuilder private var eqPicker:some View {
         if app.model?.presets.isEmpty == false || !app.state.customEQ.isEmpty {

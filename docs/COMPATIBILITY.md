@@ -17,8 +17,9 @@
 | Soundcore | 7 个型号 | 型号独立布局、电量、降噪、预设/自定义 EQ，部分型号双连 |
 | Sennheiser | 2 个型号 | GAIA、电量、降噪、EQ、佩戴、设备列表；写入受固件限制 |
 | JBL | 3 个型号 | BLE / RACE 降噪，Wave Buds 2 电量 |
+| ROSE / ROSESELSA | 2 个型号 | BudsFeel MK2 使用 RFCOMM，EARFREE i5 使用 BLE（实验性） |
 
-目录共 284 条记录，包含产品 ID、显示型号和系列规则。收录不代表已通过实机验证。逐组功能和来源见[桌面项目扩展](DESKTOP_EXPANSION.md)和 [Xiaomi / Redmi 支持](XIAOMI_SUPPORT.md)。完整名称见[型号清单](SUPPORTED_DEVICES.md)，机器可读目录可运行 `swift run heybuds-probe catalog` 生成。
+目录共 286 条记录，包含产品 ID、显示型号和系列规则。收录不代表已通过实机验证。逐组功能和来源见[桌面项目扩展](DESKTOP_EXPANSION.md)和 [Xiaomi / Redmi 支持](XIAOMI_SUPPORT.md)。完整名称见[型号清单](SUPPORTED_DEVICES.md)，机器可读目录可运行 `swift run heybuds-probe catalog` 生成。
 
 原始资源与指纹见[上游来源](UPSTREAM.md)。vivo 原表保留在 `docs/reference/VivoDeviceModels.json`，归一化目录保留所有 `sourceEntries`；华为能力来自 `HuaweiModels.cs`。导入工具为 `scripts/import-brand-models.py`。
 
@@ -109,3 +110,12 @@ Nothing Ear (a)、Headphone (1)、CMF Buds 2、CMF Buds Pro 2 使用独立型号
 源码适配代表已移植逻辑；协议测试代表解析器或模拟会话通过；实机通过必须有具体设备、操作和观察结果。三者不能互相替代。当前执行结果见[验证记录](VALIDATION.md)，原有 Air5 Pro 观察不扩展到其他型号或品牌。
 
 实机验收需分别检查身份与电量、设置写后回读、手机同步、入盒重连、睡眠唤醒和真实多设备状态。查找耳机先摘下耳机，单个控制器独占会话。测试不自动解除配对，不访问 OTA，不替用户切换整机睡眠。
+
+## ROSESELSA EARFREE i5（未经真机验证）
+
+根据 [HyperRose](https://github.com/DOHEX/HyperRose) 的 EarFeel i5 配置接入。离线测试使用模拟回包，尚未验证真机连接、状态上报或设置是否生效。
+
+- 显示左右耳电量和充电状态，充电盒电量以耳机上报为准。
+- 支持普通、降噪、抗风噪和通透。选择降噪或通透后，可按设备回报调整降噪深度或通透档位。
+- 提供经典、器乐、清新三种 EQ 预设和游戏模式。未收到对应状态时不开放写入。
+- 暂未开放查找耳机鸣音。

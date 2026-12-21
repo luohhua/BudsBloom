@@ -110,3 +110,7 @@ New brand names identify interoperability only. No affiliation with Samsung, Goo
 - GalaxyBudsClient additionally informs the original Galaxy Buds framing and expanded model profiles. SonyHeadphonesClient additionally informs XM6, WF-C700N, WF-1000XM4 and LinkBuds S. Their existing attribution remains applicable.
 
 Pinned revisions, feature limits and provenance are in [Desktop expansion](docs/DESKTOP_EXPANSION.md). Brand names identify interoperability; no affiliation with Soundcore, Sennheiser, JBL or HONOR is implied.
+
+## ROSESELSA EARFREE i5
+
+[HyperRose](https://github.com/DOHEX/HyperRose) by DOHEX and contributors provided the GATT identifiers, packet formats and feature mappings used as references for the Swift implementation.

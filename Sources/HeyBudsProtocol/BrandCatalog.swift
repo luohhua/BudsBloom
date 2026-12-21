@@ -5,6 +5,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
     case oppo, vivo, huawei, xiaomi, edifier, sony, samsung, google, bose, nothing, soundcore, sennheiser, jbl, rose
     public var allowsModelOverride:Bool { [.oppo,.vivo,.huawei,.xiaomi,.edifier].contains(self) }
     public func transportKinds(for name:String) -> [String] {
+        if self == .rose, RoseI5.matches(name) { return ["BLE"] }
         if self == .xiaomi,let profile=XiaomiProfile.named(name) { return profile.transportKinds }
         if self == .jbl { return JBLProfile.named(name)?.usesBLE == true ? ["BLE"] : ["RFCOMM"] }
         if self == .oppo { return ["RFCOMM","BLE"] }
@@ -19,7 +20,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
         return Dictionary(entries, uniquingKeysWith: { first, _ in first })
     }
     public static func detect(_ name:String) -> EarbudFamily? {
-        if RoseMK2.matches(name) { return .rose }
+        if RoseMK2.matches(name) || RoseI5.matches(name) { return .rose }
         if XiaomiProfile.named(name) != nil { return .xiaomi }
         let n=normalize(name)
         if ["oppo","enco","oneplus","realme"].contains(where:n.contains) { return .oppo }
@@ -45,6 +46,7 @@ public enum EarbudFamily: String, Codable, CaseIterable, Sendable {
         return serviceUUID.map { [$0] } ?? []
     }
     public func serviceUUID(for name:String) -> String? {
+        if self == .rose, RoseI5.matches(name) { return RoseI5.service }
         if self == .xiaomi,let profile=XiaomiProfile.named(name),!profile.systemBatteryOnly { return profile.services.first }
         if self == .sony { return SonyProtocol.serviceUUID(for:name) ?? serviceUUID }
         if self == .samsung { return SamsungProfile.named(name)?.serviceUUID }
