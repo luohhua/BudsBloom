@@ -32,16 +32,36 @@ import HeyBudsBluetooth
         image?.isTemplate=true
         return image
     }
-    private func configureStatusButton(_ button:NSStatusBarButton, connected:Bool, battery:String="") {
-        button.target=self; button.action=#selector(togglePanel)
-        button.image=connected ? connectedIcon : disconnectedIcon
-        if button.image == nil {
-            button.title=battery.isEmpty ? AppIdentity.name : battery
-            button.imagePosition = .noImage
-        } else {
-            button.title=battery
-            button.imagePosition=battery.isEmpty ? .imageOnly : .imageLeading
+    private var lastStatusKey = ""
+    private func configureStatusButton(_ button:NSStatusBarButton, connected:Bool, battery:String="", slots:Int=0) {
+        let key = "\(connected):\(slots):\(battery)"
+        guard key != lastStatusKey else { return }
+        lastStatusKey = key
+        let symbol = connected ? connectedIcon : disconnectedIcon
+        let font = NSFont.monospacedDigitSystemFont(ofSize:11, weight:.medium)
+        let attributes: [NSAttributedString.Key:Any] = [.font:font,.foregroundColor:NSColor.black]
+        let column = ceil(("100%" as NSString).size(withAttributes:attributes).width) + 3
+        let size = NSSize(width:20 + CGFloat(slots)*column,height:18)
+        // Pin the symbol to one canvas even when the case stops reporting.
+        let image = NSImage(size:size,flipped:false) { _ in
+            if let symbol {
+                let scale = min(18 / symbol.size.width,16 / symbol.size.height)
+                let w = symbol.size.width * scale, h = symbol.size.height * scale
+                symbol.draw(in:NSRect(x:(20-w)/2,y:(18-h)/2,width:w,height:h))
+            } else {
+                ("B" as NSString).draw(at:NSPoint(x:6,y:2),withAttributes:attributes)
+            }
+            for (index,value) in battery.split(separator:" ").prefix(slots).enumerated() {
+                let text = String(value) as NSString
+                let bounds = text.size(withAttributes:attributes)
+                text.draw(at:NSPoint(x:20+CGFloat(index+1)*column-bounds.width,y:floor((18-bounds.height)/2)),withAttributes:attributes)
+            }
+            return true
         }
+        image.isTemplate=true
+        let length = size.width + 8
+        if statusItem.length != length { statusItem.length = length }
+        button.image=image
         button.appearsDisabled = !connected
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
@@ -58,8 +78,14 @@ import HeyBudsBluetooth
             NSApp.terminate(nil);return
         }
         AppIdentity.migrateLegacyPreferences()
-        statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
-        if let button=statusItem.button { configureStatusButton(button,connected:false) }
+        statusItem=NSStatusBar.system.statusItem(withLength:28)
+        statusItem.autosaveName = "BudsBloom.MainStatusItem"
+        if let button=statusItem.button {
+            button.target=self
+            button.action=#selector(togglePanel)
+            button.imagePosition = .imageOnly
+            configureStatusButton(button,connected:false)
+        }
         showWhenReady=showWhenReady || CommandLine.arguments.contains("--show")
         launchTask=Task { [weak self] in
             do {
@@ -203,9 +229,10 @@ import HeyBudsBluetooth
         if statusItem.isVisible != visible { statusItem.isVisible=visible }
         guard let button=statusItem.button else { return }
         let battery = model.menuBattery && model.ready ? model.batteryDisplay.menuText : ""
-        configureStatusButton(button,connected:hasConnection,battery:battery)
+        let slots = model.menuBattery && hasConnection ? (model.model?.singleBattery == true ? 1 : 3) : 0
+        configureStatusButton(button,connected:hasConnection,battery:battery,slots:slots)
         button.toolTip="BudsBloom · \(model.status)"
-        button.setAccessibilityLabel("BudsBloom · \(model.status)")
+        button.setAccessibilityLabel("BudsBloom · \(model.status) " + battery)
         // Explicit local QA mode: expose the real AppKit visibility, without any
         // device identifiers, so hidden/reopen behavior can be verified safely.
         #if DEBUG
