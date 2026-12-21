@@ -30,6 +30,17 @@ These screenshots show an earlier interface. The current version uses a sky-blue
   <img src="docs/images/advanced.jpg" width="300" alt="Advanced settings">
 </p>
 
+### Quick Listen and Bluetooth audio protection
+
+| Global shortcut | Action |
+| --- | --- |
+| ⌃⇧⌘L | Quick Listen lowers headphone volume to 30% of its previous level, capped at 15%, and enables transparency when available. Press again or wait 20 seconds to restore. |
+| ⌃⇧⌘B | Toggle Bluetooth audio protection. When both the output and default input use Bluetooth, BudsBloom tries to switch the default input to the built-in microphone. |
+
+Select your headphones as the system output to use Quick Listen from the menu bar or keyboard. Manual volume and mode changes take priority. After disconnection you may need to restore settings manually.
+
+Disable global shortcuts in **Settings → Listening & audio quality**. Protection is off by default and only affects the system default input. Apps with their own mic selection may ignore it. Without a built-in microphone the input stays unchanged. Turning protection off attempts to restore the original input if the same Bluetooth output and automatically selected mic are still active.
+
 ### Connection alerts and device status
 
 A pop-up shows available battery readings when headphones connect. Basic audio devices retain system volume controls. Scan again from the panel after disconnecting.

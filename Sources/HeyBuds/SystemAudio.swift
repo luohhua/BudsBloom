@@ -60,14 +60,17 @@ enum SystemAudio {
         }
         return nil
     }
-    private static func outputs() -> [Output]? {
+    private static func deviceIDs() -> [AudioDeviceID]? {
         var list=property(kAudioHardwarePropertyDevices), size:UInt32=0
         guard AudioObjectGetPropertyDataSize(system,&list,0,nil,&size) == noErr else { return nil }
         if size == 0 { return [] }
         var ids=[AudioDeviceID](repeating:0,count:Int(size)/MemoryLayout<AudioDeviceID>.size)
         let status=ids.withUnsafeMutableBytes { AudioObjectGetPropertyData(system,&list,0,nil,&size,$0.baseAddress!) }
         guard status == noErr else { return nil }
-        return ids.prefix(Int(size)/MemoryLayout<AudioDeviceID>.size).compactMap { id in
+        return Array(ids.prefix(Int(size)/MemoryLayout<AudioDeviceID>.size))
+    }
+    private static func outputs() -> [Output]? {
+        deviceIDs()?.compactMap { id in
             guard isBluetoothOutput(id), let uid=string(id,kAudioDevicePropertyDeviceUID),
                   let name=string(id,kAudioObjectPropertyName) else { return nil }
             let address=bluetoothAddress(in:uid) ?? string(id,kAudioObjectPropertySerialNumber).flatMap(bluetoothAddress)
@@ -175,5 +178,48 @@ enum SystemAudio {
             let controls=observe(route.objectID,property(kAudioObjectPropertyControlList)) { continuation.yield(()) }
             continuation.onTermination={ _ in changes.forEach { $0() }; controls() }
         }
+    }
+}
+
+extension SystemAudio {
+    static func currentBluetoothOutput() -> BluetoothAudioRoute? {
+        guard let id=read(system,property(kAudioHardwarePropertyDefaultOutputDevice),initial:AudioDeviceID(0)),
+              isBluetoothOutput(id), let uid=string(id,kAudioDevicePropertyDeviceUID) else { return nil }
+        return BluetoothAudioRoute(uid:uid,objectID:id)
+    }
+
+    struct Input:Equatable {
+        let id:AudioDeviceID
+        let uid:String
+        let transport:UInt32
+        var bluetooth:Bool { transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE }
+    }
+
+    private static func input(_ id:AudioDeviceID) -> Input? {
+        var streams=property(kAudioDevicePropertyStreams), size:UInt32=0
+        streams.mScope=kAudioDevicePropertyScopeInput
+        guard id != 0, read(id,property(kAudioDevicePropertyDeviceIsAlive),initial:UInt32(0)) == 1,
+              AudioObjectGetPropertyDataSize(id,&streams,0,nil,&size) == noErr, size > 0,
+              let uid=string(id,kAudioDevicePropertyDeviceUID),
+              let transport=read(id,property(kAudioDevicePropertyTransportType),initial:UInt32(0)) else { return nil }
+        return Input(id:id,uid:uid,transport:transport)
+    }
+
+    static func currentInput() -> Input? {
+        read(system,property(kAudioHardwarePropertyDefaultInputDevice),initial:AudioDeviceID(0)).flatMap(input)
+    }
+    static func builtInMic() -> Input? {
+        deviceIDs()?.lazy.compactMap(input).first { $0.transport == kAudioDeviceTransportTypeBuiltIn }
+    }
+    static func changeInput(from old:Input,to new:Input) -> Bool {
+        var address=property(kAudioHardwarePropertyDefaultInputDevice)
+        guard input(new.id) == new, currentInput() == old, isWritable(system,address) else { return false }
+        var id=new.id
+        return AudioObjectSetPropertyData(system,&address,0,nil,UInt32(MemoryLayout<AudioDeviceID>.size),&id) == noErr
+    }
+    static func observeRouting(_ changed:@escaping () -> Void) -> () -> Void {
+        let outputs=observeOutputs(changed)
+        let input=observe(system,property(kAudioHardwarePropertyDefaultInputDevice),changed)
+        return { outputs(); input() }
     }
 }

@@ -134,6 +134,7 @@ import HeyBudsBluetooth
             MainActor.assumeIsolated { self?.model.wake() }
         })
         updateStatus(); model.start()
+        model.listeningTools.start(model)
         if showWhenReady { showPanel() }
         #if DEBUG
         // Developer-only native window for visual QA of a menu-bar accessory app.
@@ -343,6 +344,20 @@ import HeyBudsBluetooth
         let device=model.knownConnectedDevices.first(where:{$0.id == model.selectedID}) ?? model.knownConnectedDevices.first ?? model.candidate
         connectionToast.show(app:model,device:device.map(model.tipDevice),preview:true,anchor:statusAnchor,onOpen:{ [weak self] in self?.showPanel() })
         popover.performClose(nil); updateStatus()
+    }
+    func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        guard let model, model.listeningTools.listening else { return .terminateNow }
+        model.listeningTools.finish()
+        guard model.operationBusy || model.listeningTools.finishing else { return .terminateNow }
+        // Give the control channel a bounded window to restore the original mode.
+        Task { @MainActor in
+            for _ in 0..<60 {
+                if !model.operationBusy && !model.listeningTools.finishing { break }
+                try? await Task.sleep(for:.milliseconds(100))
+            }
+            sender.reply(toApplicationShouldTerminate:true)
+        }
+        return .terminateLater
     }
     func applicationWillTerminate(_ notification:Notification) {
         launchTask?.cancel()

@@ -13,6 +13,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
 @MainActor @Observable final class AppModel {
     let catalog:ModelCatalog
     let widgets = WidgetManager()
+    let listeningTools:ListeningTools
     let localBatteries: LocalBatteryProfiles
     let localProfiles: LocalProfiles
     private var activeLocal: (id: String, key: String, service: LocalService, peer: String?)?
@@ -111,6 +112,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
     var interactive=false { didSet { session?.interactive=interactive } }
 
     init(catalog:ModelCatalog,defaults:UserDefaults = .standard,services:AppServices?=nil) {
+        listeningTools=ListeningTools(defaults:defaults)
         self.catalog=catalog;self.defaults=defaults;self.services=services ?? AppServices()
         localBatteries = LocalBatteryProfiles(defaults: defaults)
         localProfiles = LocalProfiles(defaults)
@@ -527,6 +529,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
         operationToken=UUID();operationTask?.cancel();operationTask=nil;operation=nil
     }
     func disconnect(audio:Bool=true) {
+        listeningTools.finish(restoreMode:false)
         learningID=nil; activeLocal=nil
         manualDisconnect=true;cancelRetry();connectTask?.cancel();connectTask=nil
         connectionToken=UUID()
@@ -563,6 +566,7 @@ func L(_ chinese:String,_ english:String) -> String { UserDefaults.standard.stri
         }
     }
     func stop() {
+        listeningTools.stop()
         stopped=true
         startupTask?.cancel(); startupTask=nil
         connectionEventTask?.cancel(); connectionEventTask=nil

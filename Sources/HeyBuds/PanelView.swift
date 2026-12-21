@@ -236,6 +236,24 @@ struct PanelView: View {
                 }
             }.card()
         }
+        if app.listeningTools.listening || (app.listeningTools.output != nil && app.listeningTools.output == app.candidate?.audioRoute) {
+            quickListenButton
+        }
+    }
+    private var quickListenButton:some View {
+        let tools=app.listeningTools
+        return Button { tools.toggleListen() } label: {
+            HStack {
+                Image(systemName:tools.listening ? "arrow.uturn.backward.circle.fill" : "ear")
+                Text(tools.finishing ? L("正在恢复…","Restoring…") : tools.listening ? L("结束快速聆听","End Quick Listen") : L("快速聆听","Quick Listen"))
+                Spacer()
+                if tools.shortcutsEnabled && !tools.conflicts.contains(.listen) {
+                    Text(ListeningShortcuts.Action.listen.label).font(.caption).foregroundStyle(.secondary)
+                }
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(tools.listening ? Color.accentColor : Color.primary)
+            .disabled(tools.finishing).card()
+            .help(L("临时降低音量，支持时切换到通透。再次点击或 20 秒后恢复。","Lower volume and use transparency when available. Click again or wait 20 seconds to restore."))
     }
     @ViewBuilder private func systemBattery(_ device: DeviceCandidate) -> some View {
         if app.interactive, device.systemAudioOnly, device.audioConnected, device.visibility != .nonAudio,
@@ -653,6 +671,20 @@ struct PanelView: View {
                 Divider()
                 settingToggle(L("登录时启动","Launch at login"),isOn:Binding(get:{app.launchAtLogin},set:app.setLogin))
             }.onAppear { app.refreshLoginStatus() }
+            settingsGroup(L("聆听与音质","Listening & audio quality")) {
+                let tools=app.listeningTools
+                settingToggle(L("蓝牙音质保护","Bluetooth audio protection"),
+                    helpText:L("蓝牙播放时，将系统默认的蓝牙麦克风改为 Mac 内建麦克风。需要使用耳机麦克风时请关闭。","Use the built-in mic instead of the default Bluetooth mic during Bluetooth playback. Disable to use the headset mic."),
+                    isOn:Binding(get:{tools.protection},set:tools.setProtection))
+                if tools.protection { Text(tools.status).font(.caption).foregroundStyle(.secondary) }
+                Divider()
+                settingToggle(L("全局快捷键","Global shortcuts"),
+                    helpText:L("⌃⇧⌘L 快速聆听，⌃⇧⌘B 切换音质保护。快速聆听会降低音量，并在支持时开启通透。再按一次或 20 秒后恢复。","⌃⇧⌘L Quick Listen, ⌃⇧⌘B audio protection. Quick Listen lowers volume and enables transparency when supported. Press again or wait 20 seconds to restore."),
+                    isOn:Binding(get:{tools.shortcutsEnabled},set:tools.enableShortcuts))
+                ForEach(tools.conflicts,id:\.rawValue) { action in
+                    Text(action.label + L(" 无法注册，请检查快捷键冲突。"," unavailable. Check for shortcut conflicts.")).font(.caption).foregroundStyle(.orange)
+                }
+            }
             settingsGroup(L("提醒","Notifications")) {
                 settingToggle(L("连接提示","Connection pop-up"),helpText:L("耳机连接时提醒。仅使用系统音频的设备断开时也会提醒。","Show a pop-up on connection, and also on disconnection for devices using system audio controls."),isOn:$app.connectionTips)
                 Divider()

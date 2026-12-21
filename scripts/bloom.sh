@@ -29,6 +29,8 @@ if [[ "${1:-}" == *test ]]; then
  "$B/widgetcheck"
  compile -parse-as-library Sources/HeyBuds/WidgetRegistration.swift scripts/RegistrationCheck.swift -o "$B/registrationcheck"
  "$B/registrationcheck"
+ compile -parse-as-library Sources/HeyBuds/{SystemAudio,ListeningPolicy,ListeningShortcuts,ListeningTools}.swift scripts/ListeningCheck.swift -L "$B" -lHeyBudsBluetooth -lHeyBudsProtocol -o "$B/listeningcheck"
+ "$B/listeningcheck"
  "$B/check" "${2:-}"
  exit
 fi
