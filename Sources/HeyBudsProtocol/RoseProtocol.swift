@@ -29,6 +29,12 @@ extension RoseMK2 {
         guard let key=modes.first(where:{$0.value==mode})?.key else { throw ProtocolError.unsupported }
         return frame(seq,2,[9,key])
     }
+    public static let gestureKeys: [UInt8] = [1,2,3,4,17,18,19,20]
+    public static let actions: [UInt8] = [0,1,2,3,8]
+    public static func touch(_ seq:UInt8, key:UInt8, action:UInt8) throws -> Data {
+        guard gestureKeys.contains(key), actions.contains(action) else { throw ProtocolError.unsupported }
+        return frame(seq,3,[1,key,action])
+    }
     public static func game(_ seq:UInt8,_ enabled:Bool) -> Data { frame(seq,2,[14,enabled ? 1:0]) }
 }
 
@@ -36,6 +42,7 @@ public struct RoseReport {
     public let seq:UInt8, code:UInt8
     public var noise:NoiseMode?
     public var game:Bool?
+    public private(set) var gestures = [UInt8:UInt8]()
     public var levels:[UInt8]?
     private mutating func read(_ key:UInt8,_ bytes:[UInt8]) {
         switch (key,bytes.count) {
@@ -56,6 +63,11 @@ public struct RoseReport {
         case 21:
             // MK2 reports have a 21-byte touch section before length/type/value entries.
             var i = p.first==1 && p.count>=21 ? 21 : 0
+            if i == 21 {
+                for j in stride(from:1,to:21,by:2) {
+                    if gestures.updateValue(p[j+1],forKey:p[j]) != nil { gestures.removeAll(); break }
+                }
+            }
             while i<p.count {
                 let end=i+1+Int(p[i])
                 guard end>=i+3,end<=p.count else { return nil }

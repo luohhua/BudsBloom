@@ -14,7 +14,10 @@ func hex(_ string:String) -> Data { Data(string.split(separator:" ").map { UInt8
     var pendingMode:UInt8?
     var staleQueries=0
     func send(_ bytes:Data) async throws {
-        if bytes[2]==2 {
+        if bytes[2]==3 {
+            precondition(bytes[3]==1 && bytes[4]==3)
+            if !ignoreWrites { status[9]=bytes[5] }
+        } else if bytes[2]==2 {
             guard !ignoreWrites else { return }
             if bytes[3]==9 { pendingMode=bytes[4] }
             else { status[45]=bytes[4] }
@@ -57,6 +60,13 @@ func hex(_ string:String) -> Data { Data(string.split(separator:" ").map { UInt8
         replay.status.replaceSubrange(35...37,with:hex("7f ff 33"))
         await sim.refresh()
         precondition(sim.state.batteries.count==1 && sim.state.batteries[.enclosure]?.percent==51)
+        precondition(sim.roseReport?.gestures[3]==2 && sim.roseReport?.gestures[19]==3)
+        do { _ = try RoseMK2.touch(1,key:5,action:3); fatalError() } catch ProtocolError.unsupported {}
+        do { _ = try RoseMK2.touch(1,key:3,action:9); fatalError() } catch ProtocolError.unsupported {}
+        _ = try await sim.changeRoseGesture(key:3,from:2,to:3)
+        precondition(sim.roseReport?.gestures[3]==3)
+        _ = try await sim.changeRoseGesture(key:3,from:3,to:2)
+        do { _ = try await sim.changeRoseGesture(key:3,from:3,to:1); fatalError() } catch ProtocolError.readbackMismatch {}
         replay.staleQueries=5
         for mode in [NoiseMode.anc,.off,.windNoise,.transparency] {
             _ = try await sim.setNoise(mode)

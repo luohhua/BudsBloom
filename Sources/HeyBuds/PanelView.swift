@@ -176,6 +176,9 @@ struct PanelView: View {
             }
             if app.model?.noiseOptions.isEmpty == false { noiseCard }
             if app.model?.family == .rose, hasGameControls { gameControls.card() }
+            if app.ready, app.model?.id == RoseMK2.id {
+                RoseLab(app:app).id(app.sessionID).card()
+            }
             if let device = app.candidate, device.audioConnected, app.unlisted(device) {
                 VStack(alignment: .leading, spacing: 10) {
                     if let local = app.localSession {

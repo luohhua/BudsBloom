@@ -25,7 +25,9 @@ import HeyBudsProtocol
         channel.onClose = { [weak self] reason in self?.close(); self?.onClose?(reason) }
     }
 
+    private(set) var latest: RoseReport?
     private func apply(_ report:RoseReport) {
+        if report.code == 21 { latest = report }
         if let levels=report.levels {
             for (slot,value) in zip([BatterySlot.left,.right,.enclosure],levels) {
                 // MK2 in-case capture: 4F C9 33. Bit 7 marks charging, FF is absent.
@@ -89,7 +91,7 @@ import HeyBudsProtocol
     }
     func close() {
         ready=false; generation=UUID(); poll?.cancel(); poll=nil
-        channel.close(); state=DeviceState(); onChange?()
+        latest=nil; channel.close(); state=DeviceState(); onChange?()
     }
     func canQuery(_ command:UInt16) -> Bool {
         model != nil && [Command.noise,Command.switches,Command.battery].contains(command)
@@ -107,6 +109,28 @@ import HeyBudsProtocol
         guard feature==FeatureDefinition("game",6),canWrite(Command.setSwitch) else { throw ProtocolError.unsupported }
         return try await write({ RoseMK2.game($0,enabled) },matches:{ $0.game==enabled })
     }
+    func changeGesture(key:UInt8, from old:UInt8, to action:UInt8) async throws -> WriteOutcome {
+        let token = generation
+        try await operations.acquire()
+        defer { operations.release() }
+        guard ready, generation == token, old != action, RoseMK2.actions.contains(old) else { throw ProtocolError.unsupported }
+        let before = try await read().gestures
+        guard before[key] == old, RoseMK2.gestureKeys.allSatisfy({before[$0] != nil}) else { throw ProtocolError.readbackMismatch }
+        let command = try RoseMK2.touch(seq,key:key,action:action)
+        seq &+= 1
+        try await channel.send(command)
+        var expected = before
+        expected[key] = action
+        for delay in [300,700,1200,1800] {
+            try await Task.sleep(for:.milliseconds(delay))
+            guard ready, generation == token else { throw ProtocolError.disconnected }
+            let actual = try await read().gestures
+            if actual == expected { return .confirmed }
+            if actual != before { break }
+        }
+        throw ProtocolError.readbackMismatch
+    }
+
     private func write(noise:Bool=false, _ build:(UInt8)throws->Data,matches:(RoseReport)->Bool) async throws -> WriteOutcome {
         let token=generation
         try await operations.acquire(); defer { operations.release() }

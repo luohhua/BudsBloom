@@ -27,6 +27,11 @@ public enum WriteOutcome: String, Sendable { case confirmed, sent }
     public private(set) var ready:Bool { get { additionalSession?.ready ?? brandSession?.ready ?? opoReady } set { opoReady=newValue } }
     private var brandSession:BrandSession?
     private var additionalSession:(any AdditionalSession)?
+    public var roseReport:RoseReport? { (additionalSession as? RoseSession)?.latest }
+    public func changeRoseGesture(key:UInt8, from old:UInt8, to action:UInt8) async throws -> WriteOutcome {
+        guard let rose=additionalSession as? RoseSession else { throw ProtocolError.unsupported }
+        return try await rose.changeGesture(key:key,from:old,to:action)
+    }
     package var local: LocalSession? { additionalSession as? LocalSession }
     package convenience init(transport: EarbudTransport, catalog: ModelCatalog, service: LocalService,
                              saved: LocalProfile?, peer: String? = nil) throws {
